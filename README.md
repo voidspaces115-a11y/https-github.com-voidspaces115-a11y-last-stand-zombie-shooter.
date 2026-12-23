@@ -8,6 +8,7 @@ A browser-based 2D side-scrolling zombie survival shooter. This is an original g
 - **[CITY DRIVE — Driving Game](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./driving.html)** — open-city driving, traffic, drifting and delivery missions.
 
 - **[BLAST SORT — Bomb Sorting Panic](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./bomb-sort.html)** — sort red and black bombs before they explode.
+- **[POCKET QUEST — Pokémon Adventure](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./pokemon.html)** — explore, battle wild Pokémon and catch a team.
 
 Both games run in the browser. No game installation is needed.
 
