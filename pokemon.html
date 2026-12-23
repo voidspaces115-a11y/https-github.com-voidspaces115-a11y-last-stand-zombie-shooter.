@@ -243,7 +243,7 @@ const effectiveness={
 };
 let player={x:8.5*TILE,y:13.5*TILE,dir:'down'};
 let keys={},last=0,toastUntil=0,toastMessage='',encounterCooldown=1,grassStep=0;
-let team=[],balls=12,potions=4,trainerBeaten=false,activeIndex=0;
+let team=[],pcStorage=[],balls=12,potions=4,trainerBeaten=false,activeIndex=0;
 let badges=[],storyFlags={},storyStep=0,leagueStage=0;
 let battle=null,menuMode='',paused=false,soundOn=true,audio=null,worldTime=0;
 let storyLines=[],storyIndex=0,storyDone=null,controllerIndex=0,padConnected=false,padPrev=[],padLoopStarted=false,padNavTimer=0,mainLoopStarted=false;
@@ -302,7 +302,7 @@ function updateHud(){
  $('badgeCount').textContent=badges.length+' / 4';
 }
 function startGame(starter){
- team=[makeMon(starter,5)];activeIndex=0;balls=12;potions=4;trainerBeaten=false;badges=[];storyFlags={intro:false,lake:false,volcano:false,ghost:false,harbour:false,legendary:false,champion:false,shardCount:0};storyStep=0;leagueStage=0;
+ team=[makeMon(starter,5)];pcStorage=[];activeIndex=0;balls=12;potions=4;trainerBeaten=false;battle=null;badges=[];storyFlags={intro:false,lake:false,volcano:false,ghost:false,harbour:false,legendary:false,champion:false,shardCount:0};storyStep=0;leagueStage=0;
  player={x:8.5*TILE,y:13.5*TILE,dir:'down'};
  paused=false;$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
  $('intro').classList.add('hidden');updateHud();sound(660,.1);saveGame();
@@ -315,7 +315,7 @@ function startGame(starter){
 }
 function saveGame(){
  try{
-  localStorage.setItem('pocketQuestSave',JSON.stringify({team,balls,potions,trainerBeaten,player,badges,storyFlags,storyStep,leagueStage}));
+  localStorage.setItem('pocketQuestSave',JSON.stringify({team,pcStorage,balls,potions,trainerBeaten,player,badges,storyFlags,storyStep,leagueStage,battle:battle?{...battle,busy:false}:null}));
   refreshTitleSlot();
  }catch(e){say('Could not save on this browser. Check that site storage is enabled.',3200);}
 }
@@ -336,32 +336,40 @@ function refreshTitleSlot(){
  }
 }
 function openPause(){
- if(!team.length||battle||!$('storyOverlay').classList.contains('hidden'))return;
- paused=true;keys={};$('pauseSummary').textContent='Current objective: '+objectiveText();
+ if(!team.length||(battle&&battle.busy)||!$('storyOverlay').classList.contains('hidden'))return;
+ paused=true;keys={};
+ $('pauseSummary').textContent=battle?'Battle paused. Your current encounter is included in your save.':'Current objective: '+objectiveText();
  $('pauseOverlay').classList.remove('hidden');$('resumeBtn').focus();
 }
 function closePause(){
  paused=false;$('pauseOverlay').classList.add('hidden');last=performance.now();
 }
 function returnToTitle(){
- saveGame();paused=true;$('pauseOverlay').classList.add('hidden');
- $('titleOverlay').classList.remove('hidden');refreshTitleSlot();
+ saveGame();paused=true;keys={};
+ $('pauseOverlay').classList.add('hidden');$('menuOverlay').classList.add('hidden');
+ $('storyOverlay').classList.add('hidden');$('battleOverlay').classList.add('hidden');
+ $('intro').classList.add('hidden');$('titleOverlay').classList.remove('hidden');
+ menuMode='';refreshTitleSlot();
 }
 function loadGame(){
  try{
   const s=JSON.parse(localStorage.getItem('pocketQuestSave')||'null');
   if(s&&Array.isArray(s.team)&&s.team.length){
    const starterMap={Bulbasaur:'Leafnix',Charmander:'Flamora',Squirtle:'Aquarion',Pidgey:'Emberbug',Rattata:'Mossnib',Caterpie:'Emberbug',Pikachu:'Voltrex',Oddish:'Mossnib',Geodude:'Pebblit'};
-   team=s.team.map(m=>{
+   const restore=m=>{
     const name=species[m.name]?m.name:(starterMap[m.name]||'Leafnix');
     const fresh=makeMon(name,Math.max(1,m.level||5));
     return {...fresh,...m,name,sprite:species[name].sprite,types:species[name].types.slice(),moves:(m.moves&&m.moves.length?m.moves:fresh.moves)};
-   });
+   };
+   team=s.team.map(restore);pcStorage=Array.isArray(s.pcStorage)?s.pcStorage.map(restore):[];
    balls=s.balls??12;potions=s.potions??4;trainerBeaten=!!s.trainerBeaten;
    player=s.player||player;player.x=Math.max(2*TILE,Math.min((MAP_W-2)*TILE,player.x||8.5*TILE));player.y=Math.max(2*TILE,Math.min((MAP_H-2)*TILE,player.y||13.5*TILE));
    badges=Array.isArray(s.badges)?s.badges:[];storyFlags=s.storyFlags||{};storyStep=s.storyStep||0;leagueStage=s.leagueStage||0;activeIndex=0;
-   paused=false;menuMode='';battle=null;keys={};updateHud();
+   battle=s.battle&&Array.isArray(s.battle.enemies)?{...s.battle,enemies:s.battle.enemies.map(restore),busy:false}:null;
+   paused=false;menuMode='';keys={};updateHud();
    $('intro').classList.add('hidden');$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
+   $('battleOverlay').classList.toggle('hidden',!battle);
+   if(battle)renderBattle();
    say('Welcome back to the Lumen Isles. Your journey awaits.',2800);startWorldLoop();saveGame();return true;
   }
  }catch(e){}
@@ -662,7 +670,7 @@ function handleTrainerVictory(id){
   ],saveGame);
  }else if(id==='legendary'){
   storyFlags.legendary=true;leagueStage=0;
-  if(team.length<6&&!team.some(m=>m.name==='Zarbit'))team.push(makeMon('Zarbit',18));
+  if(!team.some(m=>m.name==='Zarbit')&&!pcStorage.some(m=>m.name==='Zarbit')){const zarbit=makeMon('Zarbit',18);if(team.length<6)team.push(zarbit);else pcStorage.push(zarbit);}
   saveGame();updateHud();
   showStory('THE RIFT GUARDIAN · ZARBIT',[
    'Zarbit emerges from the darkness, its golden eyes shining through the mist.',
@@ -795,15 +803,16 @@ function runAway(){
 function throwBall(){
  if(!battle||battle.busy)return;
  if(battle.isTrainer){$('battleMessage').textContent="You can't catch another Trainer's Pokémon!";sound(160,.1);return;}
- if(team.length>=6){$('battleMessage').textContent='Your party is full! Visit a PC or make room before catching another Pokémon.';return;}
+ // If the party is full, caught Fakemon are sent to PC storage.
  if(balls<=0){$('battleMessage').textContent='You are out of Poké Balls!';return;}
  const f=foe();balls--;const chance=.23+.62*(1-f.hp/f.maxHp);
  $('battleMessage').textContent='You threw a Poké Ball...';updateHud();$('battleBalls').textContent='POKÉ BALLS: '+balls;battle.busy=true;
  setTimeout(()=>{
   if(!battle)return;
   if(Math.random()<chance){
-   if(team.length<6){team.push({...f,hp:f.maxHp,moves:f.moves.map(m=>({...m}))});$('battleMessage').textContent='Gotcha! '+f.name+' was caught!';}
-   else{$('battleMessage').textContent=f.name+' was caught, but your party is full! It was sent to the PC.';}
+   const caught={...f,hp:f.maxHp,moves:f.moves.map(m=>({...m}))};
+   if(team.length<6){team.push(caught);$('battleMessage').textContent='Gotcha! '+f.name+' was caught!';}
+   else{pcStorage.push(caught);$('battleMessage').textContent='Gotcha! '+f.name+' was caught and sent to PC storage.';}
    renderBattle();setTimeout(()=>{if(!battle)return;battle=null;$('battleOverlay').classList.add('hidden');updateHud();saveGame();say('Pokémon caught! Your team is growing.',2800);sound(900,.2);},850);
   }else{$('battleMessage').textContent='Oh no! '+f.name+' broke free!';renderBattle();setTimeout(()=>{if(!battle)return;enemyTurn();},550);}
  },650);
