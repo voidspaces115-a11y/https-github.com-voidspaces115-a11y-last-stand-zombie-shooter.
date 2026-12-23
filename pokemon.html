@@ -379,6 +379,7 @@ function runAway(){
 function throwBall(){
  if(!battle||battle.busy)return;
  if(battle.isTrainer){$('battleMessage').textContent="You can't catch another Trainer's Pokémon!";sound(160,.1);return;}
+ if(team.length>=6){$('battleMessage').textContent='Your party is full! Visit a PC or make room before catching another Pokémon.';return;}
  if(balls<=0){$('battleMessage').textContent='You are out of Poké Balls!';return;}
  const f=foe();balls--;const chance=.23+.62*(1-f.hp/f.maxHp);
  $('battleMessage').textContent='You threw a Poké Ball...';updateHud();$('battleBalls').textContent='POKÉ BALLS: '+balls;battle.busy=true;
