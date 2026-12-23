@@ -703,18 +703,18 @@ function enemyTurn(){
 }
 function enemyFainted(){
  if(!battle)return;
- const defeated=foe();
- const p=activeMon();p.xp+=defeated.level*6;
+ const defeated=foe(),p=activeMon(),trainerId=battle.trainerId,wasTrainer=battle.isTrainer;
+ p.xp+=defeated.level*6;
  let levelText='';
  while(p.xp>=p.level*12){p.xp-=p.level*12;p.level++;p.maxHp+=4;p.attack+=2;p.defense+=1;p.hp=Math.min(p.maxHp,p.hp+4);levelText=' '+p.name+' grew to level '+p.level+'!';}
  if(battle.enemyIndex<battle.enemies.length-1){
   battle.enemyIndex++;$('battleMessage').textContent='The opposing '+defeated.name+' fainted! '+battle.enemies[battle.enemyIndex].name+' is sent out!'+levelText;
   battle.busy=true;renderBattle();setTimeout(()=>{if(!battle)return;battle.busy=false;renderBattle();},650);
  }else{
-  const wasTrainer=battle.isTrainer;battle=null;$('battleOverlay').classList.add('hidden');updateHud();saveGame();
-  if(wasTrainer){trainerBeaten=true;say('You defeated Youngster Kai! The route ahead is clear.'+levelText,3800);sound(880,.2);}
-  else say(defeated.name+' fainted! '+p.name+' gained experience.'+levelText,3500);
-  if(!wasTrainer&&Math.random()<.25){balls++;say('You found a Poké Ball!'+(levelText||''),2600);}
+  battle=null;$('battleOverlay').classList.add('hidden');updateHud();saveGame();
+  if(wasTrainer&&trainerId){handleTrainerVictory(trainerId);}
+  else if(wasTrainer){say('You won the battle!'+levelText,3200);sound(880,.2);}
+  else {say(defeated.name+' fainted! '+p.name+' gained experience.'+levelText,3500);if(Math.random()<.25){balls++;say('You found a Poké Ball!'+(levelText||''),2600);}}
  }
 }
 function recoverParty(){
@@ -783,17 +783,116 @@ function openBag(){
  const ballsRow=document.createElement('div');ballsRow.className='menu-row';ballsRow.innerHTML='<div class="info"><strong>🔴 Poké Ball × '+balls+'</strong><small>Throw these during wild Pokémon battles.</small></div>';list.appendChild(ballsRow);
  $('menuOverlay').classList.remove('hidden');
 }
-function interact(){
- if(!team.length||battle||menuMode||paused)return;
- const dHeal=Math.hypot(player.x-5*TILE,player.y-7.15*TILE);
- const dTrainer=Math.hypot(player.x-trainer.x,player.y-trainer.y);
- if(dHeal<82){team.forEach(m=>{m.hp=m.maxHp;m.moves.forEach(x=>x.pp=x.maxPP);});activeIndex=0;updateHud();saveGame();say('Welcome to the Pokémon Centre! Your team is fully healed.');sound(700,.18);return;}
- if(dTrainer<62&&!trainerBeaten){startBattle([makeMon('Rattata',4),makeMon('Pidgey',5)],true);return;}
- if(dTrainer<62&&trainerBeaten){say('Youngster Kai: You have got a strong team!');return;}
- const signD=Math.hypot(player.x-9.5*TILE,player.y-10*TILE);
- if(signD<55){say('ROUTE 1 — Wild Pokémon live in the tall grass to the east.');return;}
- say('Nothing to interact with here. Try the tall grass or the Pokémon Centre.');
+function handleNpc(id){
+ if(id==='professor'){
+  if(!storyFlags.intro){showStory('PROFESSOR FERN',[
+   'Professor Fern: Welcome to the Lumen Isles. Strange things are happening across the region, and I think a new Trainer may be just what we need.',
+   'The old stories speak of Zarbit, a guardian that watches over the boundary between our world and the Rift.',
+   'Four ancient Resonance Seals keep the boundary stable. Team Eclipse has been searching for them.',
+   'Start with Rowan at the Greenleaf Gym. The journey will reveal the rest.'
+  ],()=>{storyFlags.intro=true;saveGame();});}
+  else say('Professor Fern: Keep an eye on the lake, the volcano and the old bell tower. The clues are connected.');
+  return;
+ }
+ if(id==='gym1'){startGym(1);return;}
+ if(id==='lake'){
+  if(badges.length<1){say('Lake Keeper Neri: The lake is quiet for now. Earn the Greenleaf Badge first.');return;}
+  if(!storyFlags.lake){storyThenBattle('MIRRORWAKE · A SHADOW BELOW',[
+   'Neri: The water has been glowing after sunset. Someone in a black cloak was seen near the old pier.',
+   'A Team Eclipse scout steps from behind the rocks. Scout: The guardian will wake, and the seals will be ours!'
+  ],[['Wispurr',7],['Voltrex',8]],'eclipseLake');}
+  else say('Neri: The next clue points south, toward Ashencrag Volcano.');
+  return;
+ }
+ if(id==='gym2'){startGym(2);return;}
+ if(id==='volcano'){
+  if(badges.length<2){say('Ranger Cato: The volcano trail is dangerous. Earn the Tidecrest Badge first.');return;}
+  if(!storyFlags.volcano){storyThenBattle('ASHENCRAG · THE BROKEN SEAL',[
+   'The air trembles. Orange light pulses through cracks in the volcanic rock.',
+   'Team Eclipse grunt: We found the second seal. You are not taking it from us!'
+  ],[['Pebblit',10],['Emberbug',11]],'eclipseVolcano');}
+  else say('Cato: The ash has settled. Hollowveil is your next stop.');
+  return;
+ }
+ if(id==='gym3'){startGym(3);return;}
+ if(id==='ghost'){
+  if(badges.length<3){say('The Bell Keeper: The tower will not answer until you have earned the Cinder Mark.');return;}
+  if(!storyFlags.ghost){storyThenBattle('HOLLOWVEIL · THE BELL TOWER',[
+   'The Bell Keeper raises a lantern. A cold wind circles the tower, and the bell rings without being touched.',
+   'A Team Eclipse researcher appears. Researcher: The final seal is hidden here. The bell will not stop us!'
+  ],[['Wispurr',12],['Voltrex',13]],'eclipseGhost');}
+  else say('The Bell Keeper: The mural shows a shrine beneath the sea. Seek Captain Mira.');
+  return;
+ }
+ if(id==='gym4'){startGym(4);return;}
+ if(id==='harbour'){
+  if(badges.length<4){say('Captain Mira: The lighthouse is reacting to the old seals. Come back when you have all four Gym Badges.');return;}
+  if(!storyFlags.harbour){
+   showStory('TIDEGLASS · THE LIGHTHOUSE',[
+    'Captain Mira: The lighthouse has been shining out to sea by itself. Last night, its beam revealed a stairway beneath the water.',
+    'Four fragments fit into the pattern carved above the stairway. Your shards begin to glow.',
+    'The Sunken Shrine lies beyond the old pier. Whatever is waiting there has been waiting a very long time.'
+   ],()=>{storyFlags.harbour=true;saveGame();say('The Sunken Shrine is open. Find it just beyond Tideglass Harbour.');});
+  }else say('Captain Mira: The old pier is open. Follow the shimmering lights to the shrine.');
+  return;
+ }
+ if(id==='shrine'){
+  if(!storyFlags.harbour){say('The shrine entrance is sealed. The lighthouse may hold the answer.');return;}
+  if(!storyFlags.legendary){storyThenBattle('THE SUNKEN SHRINE · ZARBIT',[
+   'The shrine door opens. A deep sound rolls through the stone chamber.',
+   'Two golden eyes appear in the darkness. The shape behind them is impossible to make out.',
+   'The legendary Zarbit emerges from the shadows. It is not attacking to hurt you — it is testing whether you can be trusted with the seals.'
+  ],[['Zarbit',18]],'legendary');}
+  else say('Zarbit: Its golden eyes glow softly. The Rift is sealed. Your journey to Crownspire awaits.');
+  return;
+ }
+ if(id==='league'){
+  if(badges.length<4||!storyFlags.legendary){say('The steward: The League opens only to a Trainer who has earned four Gym Badges and faced the legend.');return;}
+  if(leagueStage===0){startBattle([makeMon('Pebblit',16),makeMon('Voltrex',17)],true,'elite1');say('Elite Four: Bram steps forward.');}
+  else if(leagueStage===1){say('The second chamber is waiting. Find Elite Four member Nyra.');}
+  else if(leagueStage===2){say('The Champion is waiting in the final chamber.');}
+  else say('The League celebrates its new Champion!');
+  return;
+ }
+ if(id==='elite1'){
+  if(badges.length<4||!storyFlags.legendary){say('The League is not open yet.');return;}
+  if(leagueStage===0)startBattle([makeMon('Pebblit',16),makeMon('Voltrex',17)],true,'elite1');
+  else say('Bram: The next chamber awaits. Keep going.');
+  return;
+ }
+ if(id==='elite2'){
+  if(leagueStage<1){say('You must defeat Bram before you can challenge Nyra.');return;}
+  if(leagueStage===1)startBattle([makeMon('Wispurr',18),makeMon('Glacub',19)],true,'elite2');
+  else say('Nyra: The Champion is ready for you.');
+  return;
+ }
+ if(id==='champion'){
+  if(leagueStage<2){say('The Champion will see you after you defeat both members of the Elite Four.');return;}
+  if(leagueStage===2)startBattle([makeMon('Aquarion',20),makeMon('Flamora',21),makeMon('Voltrex',21)],true,'champion');
+  else say('Champion Selene: The Lumen Isles are in good hands.');
+  return;
+ }
 }
+function interact(){
+ if(!team.length||battle||menuMode||paused||isVisible('storyOverlay'))return;
+ // Healing counters at all six settlements.
+ const centres=[[5,7.2],[31,7.2],[46,20.2],[25,30.2],[5,31.2],[47,34.2]];
+ for(const [x,y] of centres){
+  if(Math.hypot(player.x-x*TILE,player.y-y*TILE)<84){
+   team.forEach(m=>{m.hp=m.maxHp;m.moves.forEach(x=>x.pp=x.maxPP);});
+   activeIndex=0;updateHud();saveGame();say('Welcome to the Pokémon Centre! Your whole team has been healed.');sound(700,.18);return;
+  }
+ }
+ let nearest=null,dist=Infinity;
+ for(const npc of storyNPCs){
+  if((npc.id==='elite1'||npc.id==='elite2'||npc.id==='champion')&&badges.length<4)continue;
+  const d=Math.hypot(player.x-npc.x*TILE,player.y-npc.y*TILE);
+  if(d<dist){dist=d;nearest=npc;}
+ }
+ if(nearest&&dist<72){handleNpc(nearest.id);return;}
+ say('Nothing here to interact with. Explore the routes, tall grass and nearby buildings.');
+}
+
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
