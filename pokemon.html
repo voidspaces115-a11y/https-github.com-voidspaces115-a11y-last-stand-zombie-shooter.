@@ -113,6 +113,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
 .menu-row .info{min-width:0}
 .menu-row strong{font-size:13px}
 .menu-row small{display:block;color:#b3c5af;font-size:10px;margin-top:2px}
+.pc-heading{font-size:10px;letter-spacing:1.6px;color:#ffdd91;font-weight:1000;padding:7px 3px 1px;border-top:1px solid #536a56;margin-top:5px}
 .menu-row button{border:1px solid #78966e;background:#345039;color:#f6fff1;border-radius:8px;padding:7px 10px;font-weight:850;font-size:11px}
 .close-row{display:flex;justify-content:center;margin-top:14px}
 .dpad{display:none;position:absolute;right:20px;top:20px;z-index:5;grid-template-columns:repeat(3,37px);grid-template-rows:repeat(3,37px);gap:3px;opacity:.82}
@@ -165,7 +166,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
             <button class="primary secondary" id="newBtn">NEW ADVENTURE</button>
           </div>
         </div>
-        <div class="title-footer">X / ENTER · SELECT &nbsp; · &nbsp; OPTIONS / ESC · PAUSE</div>
+        <div class="title-footer">LEFT STICK / D-PAD MOVE · X SELECT · OPTIONS PAUSE · ENTER TO START</div>
       </div>
     </div>
   </div>
@@ -203,7 +204,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
   <div class="overlay hidden" id="menuOverlay"><div class="menu-dialog"><h2 id="menuTitle">POKÉMON</h2><div class="menu-list" id="menuList"></div><div class="close-row"><button class="primary" id="closeMenu">CLOSE</button></div></div></div>
   <div class="overlay hidden" id="resultOverlay"><div class="dialog"><h2 id="resultTitle">NICE WORK!</h2><p id="resultText">You did it.</p><div style="text-align:center"><button class="primary" id="resultBtn">BACK TO THE ROUTE</button></div></div></div>
 </main>
-<p class="help"><b>Move:</b> WASD / arrow keys &nbsp; <b>Interact:</b> E / Space &nbsp; <b>Pokémon:</b> P &nbsp; <b>Bag:</b> B &nbsp; <b>Pause:</b> Esc. On phones, use the on-screen arrows. Walk through the tall grass to find wild Pokémon.</p>
+<p class="help"><b>Keyboard:</b> WASD / arrows move · E interact · P party · B bag · Esc pause. <b>PS5 controller:</b> Left stick / D-pad move · X interact / confirm · Circle back / run · Square bag · Triangle party · Options pause. On phones, use the on-screen arrows.</p>
 </div>
 <script>
 (function(){
@@ -843,11 +844,26 @@ function openParty(inBattle){
   btn.addEventListener('click',()=>{
    activeIndex=i;$('menuOverlay').classList.add('hidden');menuMode='';
    if(inBattle&&battle){$('battleMessage').textContent='Go, '+m.name+'!';battle.busy=true;renderBattle();setTimeout(()=>{if(battle)enemyTurn();},450);}
-   else{say(m.name+' is now leading your team.');}
+   else{say(m.name+' is now leading your team.');saveGame();}
    updateHud();
   });
   row.append(info,btn);list.appendChild(row);
  });
+ if(pcStorage.length){
+  const header=document.createElement('div');header.className='pc-heading';header.textContent='PC STORAGE · '+pcStorage.length+' FAKEMON';list.appendChild(header);
+  pcStorage.forEach((m,i)=>{
+   const row=document.createElement('div');row.className='menu-row';
+   const info=document.createElement('div');info.className='info';
+   info.innerHTML='<strong><span class="party-art art-'+(Number.isInteger(m.sprite)?m.sprite:0)+'"></span>'+m.name+' · Lv. '+m.level+'</strong><small>Stored · '+m.types.join(' / ').toUpperCase()+'</small>';
+   const btn=document.createElement('button');btn.textContent='WITHDRAW';btn.disabled=team.length>=6||inBattle;
+   btn.addEventListener('click',()=>{
+    if(team.length>=6)return;
+    team.push(pcStorage.splice(i,1)[0]);updateHud();saveGame();say(m.name+' joined your party.');
+    openParty(false);
+   });
+   row.append(info,btn);list.appendChild(row);
+  });
+ }
  $('menuOverlay').classList.remove('hidden');
 }
 function openBag(){
@@ -862,6 +878,7 @@ function openBag(){
  add('🧪 Potion × '+potions,'Restores 20 HP to your leading Fakemon.',()=>{usePotion(false);$('menuOverlay').classList.add('hidden');menuMode='';},potions<=0);
  add('🔴 Poké Ball × '+balls,'Use during wild encounters to catch new Fakemon.');
  if(storyFlags.shard)add('💠 Resonance Shards × '+(storyFlags.shardCount||0),'Ancient fragments that fit the Sunken Shrine seal.');
+ add('📦 PC Storage × '+pcStorage.length,'Fakemon stored safely outside your six-member party.');
  add('🏅 Gym Badges × '+badges.length,'Your earned badges: '+(badges.join(', ')||'None yet.'));
  add('📜 Field Journal',objectiveText(),()=>{$('menuOverlay').classList.add('hidden');menuMode='';openQuest();});
  $('menuOverlay').classList.remove('hidden');
@@ -1059,7 +1076,7 @@ function controllerLoop(){
   if(context==='battle')openParty(true);else if(context==='world')openParty(false);
  }
  if(justPressed(9)){                           // Options: pause / resume
-  if(context==='world')openPause();else if(context==='pause')closePause();
+  if(context==='world'||(context==='battle'&&battle&&!battle.busy))openPause();else if(context==='pause')closePause();
  }
  if(justPressed(4)&&context==='world')openQuest();
  if(justPressed(5)&&context==='world')openParty(false);
@@ -1069,7 +1086,8 @@ function controllerLoop(){
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
- if(k==='escape'){if(!$('storyOverlay').classList.contains('hidden'))storyAdvance();else if(!$('menuOverlay').classList.contains('hidden')){$('menuOverlay').classList.add('hidden');menuMode='';}else if(!$('pauseOverlay').classList.contains('hidden'))closePause();else if(!$('titleOverlay').classList.contains('hidden'))return;else if(!battle)openPause();return;}
+ if(k==='escape'){if(!$('storyOverlay').classList.contains('hidden'))storyAdvance();else if(!$('menuOverlay').classList.contains('hidden')){$('menuOverlay').classList.add('hidden');menuMode='';}else if(!$('pauseOverlay').classList.contains('hidden'))closePause();else if(!$('titleOverlay').classList.contains('hidden'))return;else if(!battle||!battle.busy)openPause();return;}
+ if(!$('storyOverlay').classList.contains('hidden')&&(k==='enter'||k===' ')){if(!e.repeat)storyAdvance();return;}
  if(k==='e'||k===' '){if(!e.repeat)interact();return;}
  if(k==='p'){if(!battle&&!menuMode)openParty(false);return;}
  if(k==='b'){if(!battle&&!menuMode)openBag();return;}
