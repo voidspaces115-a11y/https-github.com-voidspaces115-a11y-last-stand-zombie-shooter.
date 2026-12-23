@@ -464,6 +464,168 @@ function loop(now){
  drawMap(camX,camY);
  if(team.length)requestAnimationFrame(loop);
 }
+function isVisible(id){return $(id).classList.contains('hidden');}
+function showStory(title,lines,onDone){
+ storyLines=Array.isArray(lines)?lines.slice():[String(lines)];
+ storyIndex=0;storyDone=typeof onDone==='function'?onDone:null;
+ $('storyKicker').textContent=title||'THE CHRONICLES OF ZARBIT';
+ $('storyHeading').textContent=title||'A new discovery';
+ $('storyText').textContent=storyLines[0]||'';
+ $('storyOverlay').classList.remove('hidden');
+ keys={};
+}
+function storyAdvance(){
+ if($('storyOverlay').classList.contains('hidden'))return;
+ storyIndex++;
+ if(storyIndex<storyLines.length){$('storyText').textContent=storyLines[storyIndex];sound(520,.035);return;}
+ $('storyOverlay').classList.add('hidden');
+ const done=storyDone;storyDone=null;storyLines=[];
+ if(done)done();
+}
+function objectiveText(){
+ if(!storyFlags.intro)return 'Speak to Professor Fern in Greenleaf Town.';
+ if(badges.length===0)return 'Challenge Rowan at the Greenleaf Gym.';
+ if(badges.length===1&&!storyFlags.lake)return 'Visit Mirrorwake Lake. Something is glowing beneath the water.';
+ if(badges.length===1&&storyFlags.lake)return 'Challenge Marina at the Mirrorwake Gym.';
+ if(badges.length===2&&!storyFlags.volcano)return 'Investigate the strange activity at Ashencrag Volcano.';
+ if(badges.length===2&&storyFlags.volcano)return 'Challenge Cinder at the Cinderfall Gym.';
+ if(badges.length===3&&!storyFlags.ghost)return 'Visit Hollowveil and ring the old Bell Tower bell.';
+ if(badges.length===3&&storyFlags.ghost)return 'Challenge Vesper at the Hollowveil Gym.';
+ if(badges.length===4&&!storyFlags.harbour)return 'Meet Captain Mira in Tideglass Harbour.';
+ if(badges.length===4&&storyFlags.harbour&&!storyFlags.legendary)return 'Find the Sunken Shrine and confront Zarbit.';
+ if(badges.length===4&&storyFlags.legendary&&leagueStage===0)return 'Travel to Crownspire and enter the Pokémon League.';
+ if(leagueStage===1)return 'Defeat Elite Four member Nyra.';
+ if(leagueStage===2)return 'Face Champion Selene.';
+ if(storyFlags.champion)return 'You are the Champion of the Lumen Isles!';
+ return 'Explore the Lumen Isles.';
+}
+function openQuest(){
+ if(battle||menuMode)return;
+ menuMode='quest';$('menuTitle').textContent='JOURNAL · LUMEN ISLES';
+ const list=$('menuList');list.innerHTML='';
+ const add=(title,desc)=>{
+  const row=document.createElement('div');row.className='menu-row';
+  const info=document.createElement('div');info.className='info';
+  info.innerHTML='<strong>'+title+'</strong><small>'+desc+'</small>';
+  row.appendChild(info);list.appendChild(row);
+ };
+ add('CURRENT OBJECTIVE',objectiveText());
+ add('GYM BADGES',badges.length?badges.join(' · '):'No badges yet — your journey is just beginning.');
+ add('THE PLACES','Greenleaf Town · Mirrorwake Lake · Cinderfall & Ashencrag · Hollowveil · Tideglass Harbour · Crownspire League');
+ add('THE LEGEND','Zarbit is said to guard the ancient Resonance Seals. Team Eclipse is searching for them.');
+ add('CONTROLS','Left stick / D-pad move · X interact · Circle back · Square bag · Triangle party · Options pause');
+ $('menuOverlay').classList.remove('hidden');
+}
+function startGym(number){
+ const gyms={
+  1:{leader:'Rowan',badge:'Verdant Seal',team:[['Mossnib',4],['Emberbug',5]]},
+  2:{leader:'Marina',badge:'Tidecrest',team:[['Aquarion',7],['Glacub',8]]},
+  3:{leader:'Cinder',badge:'Cinder Mark',team:[['Emberbug',10],['Flamora',11]]},
+  4:{leader:'Vesper',badge:'Wisp Emblem',team:[['Wispurr',13],['Voltrex',14]]}
+ };
+ const g=gyms[number];if(!g)return;
+ if(badges.length<number-1){say('You need the earlier Gym Badges first.');return;}
+ if(badges.includes(g.badge)){say('You have already earned the '+g.badge+'.');return;}
+ const gate=[true,storyFlags.lake,storyFlags.volcano,storyFlags.ghost][number-1];
+ if(!gate){say('There is something you need to investigate before this Gym will open.');return;}
+ startBattle(g.team.map(([n,l])=>makeMon(n,l)),true,'gym'+number);
+ $('battleMessage').textContent=g.leader+' challenges you for the '+g.badge+'!';
+}
+function storyThenBattle(title,lines,party,id){
+ showStory(title,lines,()=>startBattle(party.map(([n,l])=>makeMon(n,l)),true,id));
+}
+function handleTrainerVictory(id){
+ if(!id)return;
+ if(id==='gym1'){
+  if(!badges.includes('Verdant Seal'))badges.push('Verdant Seal');
+  updateHud();saveGame();
+  showStory('BADGE EARNED · GREENLEAF',[
+   'Rowan: You fought with courage. The Verdant Seal is yours!',
+   'Professor Fern receives a message: a blue light has appeared beneath Mirrorwake Lake.',
+   'A group calling themselves Team Eclipse has been seen near the water. Travel east and speak to Lake Keeper Neri.'
+  ],saveGame);
+ }else if(id==='eclipseLake'){
+  storyFlags.lake=true;storyFlags.shard=true;storyStep=2;saveGame();
+  showStory('MIRRORWAKE LAKE',[
+   'The Eclipse scout drops a shard of dark crystal. It hums when held near the lake.',
+   'A huge shadow moves beneath the water. For one moment, you see a strange wolf-like creature with glowing golden eyes.',
+   'Lake Keeper Neri: That is Zarbit, the ancient Rift Guardian. Four Resonance Seals are said to keep its power in balance.',
+   'The Mirrorwake Gym is now open. Marina may know more about the first seal.'
+  ],saveGame);
+ }else if(id==='gym2'){
+  if(!badges.includes('Tidecrest'))badges.push('Tidecrest');updateHud();saveGame();
+  showStory('BADGE EARNED · MIRRORWAKE',[
+   'Marina: You moved with the rhythm of the lake. Take the Tidecrest Badge.',
+   'The crystal shard begins to pulse toward the south. Ranger Cato reports that Team Eclipse has entered Ashencrag Volcano.',
+   'Follow the mountain road to Cinderfall. Something beneath the volcano is waking.'
+  ],saveGame);
+ }else if(id==='eclipseVolcano'){
+  storyFlags.volcano=true;storyFlags.shard=true;storyStep=4;saveGame();
+  showStory('ASHENCRAG VOLCANO',[
+   'The Eclipse team has been using the volcano vents to send a signal into the earth.',
+   'Ranger Cato: The mountain used to be quiet. The tremors began when those strangers uncovered an old seal.',
+   'A second crystal fragment is now in your bag. The path to Hollowveil is open.'
+  ],saveGame);
+ }else if(id==='gym3'){
+  if(!badges.includes('Cinder Mark'))badges.push('Cinder Mark');updateHud();saveGame();
+  showStory('BADGE EARNED · CINDERFALL',[
+   'Cinder: You have a fire in your heart. The Cinder Mark is yours!',
+   'The next fragment points toward Hollowveil, a settlement abandoned after its bell tower rang by itself for seven nights.',
+   'Some say the sound can calm even a restless spirit. Find the Bell Keeper.'
+  ],saveGame);
+ }else if(id==='eclipseGhost'){
+  storyFlags.ghost=true;storyFlags.shard=true;storyStep=6;saveGame();
+  showStory('HOLLOWVEIL · THE LAST BELL',[
+   'The old bell rings once. The mist parts, revealing an ancient mural of Zarbit standing before four glowing seals.',
+   'The Bell Keeper: The creature is not evil. It was bound here to protect the Lumen Isles from a crack between worlds.',
+   'Team Eclipse wants to break that boundary. The last seal lies beneath the sea, near Tideglass Harbour.'
+  ],saveGame);
+ }else if(id==='gym4'){
+  if(!badges.includes('Wisp Emblem'))badges.push('Wisp Emblem');updateHud();saveGame();
+  showStory('BADGE EARNED · HOLLOWVEIL',[
+   'Vesper: You faced the unknown and did not turn away. Take the Wisp Emblem.',
+   'Captain Mira at Tideglass Harbour has seen strange lights around the old lighthouse.',
+   'The four seals are reacting. This is the final clue before the truth about Zarbit is revealed.'
+  ],saveGame);
+ }else if(id==='eclipseHarbour'){
+  storyFlags.harbour=true;storyFlags.shard=true;saveGame();
+  showStory('TIDEGLASS HARBOUR',[
+   'Captain Mira: The lighthouse beam has been pointing toward the same patch of sea every midnight.',
+   'A hidden stairway opens beneath the lighthouse. It leads to the Sunken Shrine, where the oldest stories say Zarbit sleeps.',
+   'The four shards fit into the shrine door. Beyond it, a presence is waiting.'
+  ],saveGame);
+ }else if(id==='legendary'){
+  storyFlags.legendary=true;leagueStage=0;
+  if(team.length<6&&!team.some(m=>m.name==='Zarbit'))team.push(makeMon('Zarbit',18));
+  saveGame();updateHud();
+  showStory('THE RIFT GUARDIAN · ZARBIT',[
+   'Zarbit emerges from the darkness, its golden eyes shining through the mist.',
+   'It was never trying to destroy the Lumen Isles. It was holding shut a rift that Team Eclipse had opened.',
+   'With the seals restored, Zarbit recognises you as its ally. It joins your journey.',
+   'The road to Crownspire League is open. Four badges earned, one final challenge remains.'
+  ],saveGame);
+ }else if(id==='elite1'){
+  leagueStage=1;saveGame();
+  showStory('ELITE FOUR · FIRST VICTORY',[
+   'Bram: A solid first step. But the road to the Champion is not over.',
+   'The second Elite Four member, Nyra, is waiting in the upper chamber.'
+  ],saveGame);
+ }else if(id==='elite2'){
+  leagueStage=2;saveGame();
+  showStory('ELITE FOUR · FINAL VICTORY',[
+   'Nyra: You have earned the right to stand before the Champion.',
+   'Selene has been watching your journey from the beginning. Your final battle awaits.'
+  ],saveGame);
+ }else if(id==='champion'){
+  leagueStage=3;storyFlags.champion=true;saveGame();
+  showStory('THE NEW CHAMPION',[
+   'Selene: I watched you bring the towns together, uncover the truth about Zarbit and restore the four seals.',
+   'You have shown strength, kindness and courage. The title of Champion of the Lumen Isles belongs to you.',
+   'The people of the region will remember this day. Your adventure is only beginning!'
+  ],saveGame);
+ }
+ updateHud();saveGame();
+}
 function beginWild(){
  if(encounterCooldown>0||battle||!team.length)return;
  encounterCooldown=3.5;
