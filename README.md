@@ -7,6 +7,8 @@ A browser-based 2D side-scrolling zombie survival shooter. This is an original g
 - **[LAST STAND — Zombie Survival](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./)** — side-scrolling zombie survival.
 - **[CITY DRIVE — Driving Game](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./driving.html)** — open-city driving, traffic, drifting and delivery missions.
 
+- **[BLAST SORT — Bomb Sorting Panic](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./bomb-sort.html)** — sort red and black bombs before they explode.
+
 Both games run in the browser. No game installation is needed.
 
 ## Controls
