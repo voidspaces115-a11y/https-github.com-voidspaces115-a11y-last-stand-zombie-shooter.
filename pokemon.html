@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17251d">
+<title>POCKET QUEST — Pokémon Adventure</title>
+<style>
+:root{color-scheme:dark;--bg:#111a17;--panel:#1b2922;--line:#465d4c;--text:#eef5e9;--muted:#a9bba8;--gold:#ffda78;--green:#9fdf85;--red:#ff7474}
+*{box-sizing:border-box}
+body{margin:0;padding:18px 12px 30px;background:radial-gradient(ellipse at 50% -10%,#395543 0,#1d3025 42%,#101812 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center}
+.shell{width:min(100%,1000px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 2px 13px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-icon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#fff1bf,#e7a94c);font-size:28px;box-shadow:0 7px 22px #0006}
+h1{font-size:clamp(23px,4vw,34px);line-height:1;margin:0;font-weight:1000;letter-spacing:1px}
+h1 span{color:var(--gold)}
+.tag{font-size:10px;font-weight:900;letter-spacing:2px;color:#c0d0bd;margin-top:5px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer}
+.small{background:#26382d;color:#e3efdf;border:1px solid #536a56;border-radius:10px;padding:8px 11px;font-size:12px;font-weight:850}
+.small:hover{background:#344a39}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:10px}
+.hudbox{border:1px solid #46604b;border-radius:12px;background:linear-gradient(145deg,#293d30,#1b2b21);padding:9px 13px}
+.hudlabel{font-size:9px;color:#b1c5ae;font-weight:950;letter-spacing:1.5px}
+.hudvalue{font-size:17px;font-weight:950;margin-top:2px}
+.gameframe{position:relative;background:#1a2a20;padding:10px;border:1px solid #536b55;border-radius:19px;box-shadow:0 22px 65px #0008}
+canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;border-radius:11px;background:#7ab15f;outline:1px solid #7d9b70}
+#toast{position:absolute;left:22px;right:22px;bottom:20px;z-index:4;min-height:43px;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 13px;border-radius:10px;background:#101b16eF;border:1px solid #72896f;color:#fff4d1;font-size:13px;font-weight:750;box-shadow:0 5px 16px #0006;pointer-events:none}
+.help{margin:12px 4px 0;color:#aabdac;font-size:11px;line-height:1.6;text-align:center}
+.help b{color:#eaf3e5}
+.overlay{position:absolute;inset:10px;z-index:10;border-radius:11px;background:#0b130fe8;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.overlay.hidden{display:none}
+.dialog{width:min(100%,560px);max-height:100%;overflow:auto;background:linear-gradient(145deg,#2c4433,#1b2a21);border:1px solid #718a69;border-radius:18px;padding:23px;box-shadow:0 20px 55px #000a}
+.dialog h2{margin:0 0 7px;text-align:center;font-size:25px;font-weight:1000}
+.dialog p{margin:0 0 16px;text-align:center;color:#c0cfbd;font-size:13px;line-height:1.55}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.starter{min-width:0;border:1px solid #688465;background:#1c3025;border-radius:13px;padding:12px 8px;color:#fff;text-align:center;transition:.15s}
+.starter:hover{transform:translateY(-3px);border-color:#ffe08c;background:#314a36}
+.starter .emoji{font-size:42px;display:block;margin:4px 0 6px}
+.starter strong{display:block;font-size:14px}
+.starter small{font-size:10px;color:#b7c8b3}
+.primary{border:0;border-radius:11px;padding:11px 18px;background:linear-gradient(135deg,#ffe28a,#f3b84f);color:#32220d;font-weight:1000;letter-spacing:.5px}
+.primary:hover{filter:brightness(1.08)}
+.battlebox{width:min(100%,690px);background:linear-gradient(145deg,#dce5d2,#a9c59e);color:#243528;border:3px solid #6f9366;border-radius:17px;padding:14px;box-shadow:0 20px 55px #000a}
+.battle-top{font-size:11px;font-weight:1000;letter-spacing:1.6px;color:#54704e;display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.battlefield{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;min-height:185px;padding:12px;border-radius:12px;background:linear-gradient(180deg,#c7dcb6 0 60%,#91b97e 60% 100%);border:1px solid #789a6c}
+.monster-card{background:#edf3e6eF;border:1px solid #8da981;border-radius:12px;padding:10px;min-width:0}
+.monster-card.foe{text-align:right;align-self:start}
+.monster-name{font-weight:1000;font-size:14px}
+.monster-meta{font-size:10px;color:#667962;font-weight:850}
+.monster-emoji{font-size:60px;line-height:1.2;filter:drop-shadow(0 6px 3px #334a3150);margin:2px 0}
+.foe .monster-emoji{font-size:58px}
+.hpbar{height:9px;background:#697b61;border-radius:99px;overflow:hidden;margin-top:5px;border:1px solid #5f7656}
+.hpfill{height:100%;background:#76c86f;width:100%;transition:width .25s}
+.hpfill.warn{background:#ebc45b}.hpfill.low{background:#e76d63}
+.battle-message{background:#f4f4e9;border:1px solid #9cad8f;border-radius:10px;padding:10px;margin:10px 0;color:#31432f;font-size:13px;font-weight:850;min-height:43px}
+.battle-actions{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.action{border:1px solid #829a75;border-radius:9px;background:#f4f5ea;padding:10px;color:#263c2b;font-size:12px;font-weight:950;text-align:left}
+.action:hover{background:#fff8d8;border-color:#c4a34e}
+.action span{display:block;font-size:9px;font-weight:750;color:#6b7b63;margin-top:3px}
+.action:disabled{opacity:.42;cursor:not-allowed}
+.menu-dialog{width:min(100%,510px);background:linear-gradient(145deg,#293f30,#18281e);border:1px solid #718a69;border-radius:17px;padding:20px;max-height:100%;overflow:auto}
+.menu-dialog h2{text-align:center;margin:0 0 14px}
+.menu-list{display:grid;gap:8px}
+.menu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#17271e;border:1px solid #536f54;border-radius:10px;padding:9px 11px}
+.menu-row .info{min-width:0}
+.menu-row strong{font-size:13px}
+.menu-row small{display:block;color:#b3c5af;font-size:10px;margin-top:2px}
+.menu-row button{border:1px solid #78966e;background:#345039;color:#f6fff1;border-radius:8px;padding:7px 10px;font-weight:850;font-size:11px}
+.close-row{display:flex;justify-content:center;margin-top:14px}
+.dpad{display:none;position:absolute;right:20px;top:20px;z-index:5;grid-template-columns:repeat(3,37px);grid-template-rows:repeat(3,37px);gap:3px;opacity:.82}
+.dpad button{border:1px solid #a9bea3;background:#132019cf;color:white;border-radius:8px;font-size:16px;touch-action:none}
+.dpad .blank{visibility:hidden}
+@media(max-width:620px){body{padding:10px 6px 22px}.gameframe{padding:6px}.overlay{inset:6px;padding:7px}.dialog{padding:15px}.hud{gap:5px}.hudbox{padding:8px}.hudvalue{font-size:14px}.dpad{display:grid;right:13px;top:13px}.battlefield{min-height:154px;padding:8px}.monster-emoji{font-size:48px}.battle-actions{gap:6px}.action{padding:8px}.starters{gap:6px}.starter{padding:8px 4px}.starter .emoji{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><div class="brand-icon">◉</div><div><h1>POCKET <span>QUEST</span></h1><div class="tag">A LITTLE POKÉMON ADVENTURE</div></div></div>
+  <div class="actions">
+    <button class="small" id="partyBtn">POKÉMON</button>
+    <button class="small" id="bagBtn">BAG</button>
+    <button class="small" id="soundBtn">SOUND: ON</button>
+  </div>
+</header>
+<section class="hud">
+  <div class="hudbox"><div class="hudlabel">TRAINER</div><div class="hudvalue" id="trainerName">NEW TRAINER</div></div>
+  <div class="hudbox"><div class="hudlabel">PARTY</div><div class="hudvalue" id="partyCount">0 / 6</div></div>
+  <div class="hudbox"><div class="hudlabel">POKÉ BALLS</div><div class="hudvalue" id="ballCount">8</div></div>
+</section>
+<main class="gameframe">
+  <canvas id="world" width="960" height="576" aria-label="Top-down Pokémon adventure game"></canvas>
+  <div class="dpad" id="dpad">
+    <button class="blank"> </button><button data-dir="up">▲</button><button class="blank"> </button>
+    <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+    <button class="blank"> </button><button id="interactBtn">A</button><button class="blank"> </button>
+  </div>
+  <div id="toast">Choose your first Pokémon to begin your adventure!</div>
+  <div class="overlay" id="intro">
+    <div class="dialog">
+      <h2>CHOOSE YOUR FIRST POKÉMON</h2>
+      <p>Your adventure starts in Greenleaf Town. Pick a partner, explore the route and catch Pokémon to build your team.</p>
+      <div class="starters">
+        <button class="starter" data-starter="Bulbasaur"><span class="emoji">🌱</span><strong>Bulbasaur</strong><small>GRASS / POISON</small></button>
+        <button class="starter" data-starter="Charmander"><span class="emoji">🔥</span><strong>Charmander</strong><small>FIRE</small></button>
+        <button class="starter" data-starter="Squirtle"><span class="emoji">💧</span><strong>Squirtle</strong><small>WATER</small></button>
+      </div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="battleOverlay">
+    <div class="battlebox">
+      <div class="battle-top"><span id="battleKind">WILD ENCOUNTER</span><span id="battleBalls">POKÉ BALLS: 8</span></div>
+      <div class="battlefield">
+        <div class="monster-card">
+          <div class="monster-name" id="foeName">Pidgey Lv. 3</div><div class="monster-meta" id="foeMeta">WILD</div>
+          <div class="monster-emoji" id="foeEmoji">🐦</div><div class="monster-meta" id="foeHpText">HP 12 / 12</div><div class="hpbar"><div class="hpfill" id="foeHp"></div></div>
+        </div>
+        <div class="monster-card foe">
+          <div class="monster-name" id="youName">Bulbasaur Lv. 5</div><div class="monster-meta">YOUR POKÉMON</div>
+          <div class="monster-emoji" id="youEmoji">🌱</div><div class="monster-meta" id="youHpText">HP 20 / 20</div><div class="hpbar"><div class="hpfill" id="youHp"></div></div>
+        </div>
+      </div>
+      <div class="battle-message" id="battleMessage">A wild Pokémon appeared!</div>
+      <div class="battle-actions" id="battleActions"></div>
+    </div>
+  </div>
+  <div class="overlay hidden" id="menuOverlay"><div class="menu-dialog"><h2 id="menuTitle">POKÉMON</h2><div class="menu-list" id="menuList"></div><div class="close-row"><button class="primary" id="closeMenu">CLOSE</button></div></div></div>
+  <div class="overlay hidden" id="resultOverlay"><div class="dialog"><h2 id="resultTitle">NICE WORK!</h2><p id="resultText">You did it.</p><div style="text-align:center"><button class="primary" id="resultBtn">BACK TO THE ROUTE</button></div></div></div>
+</main>
+<p class="help"><b>Move:</b> WASD / arrow keys &nbsp; <b>Interact:</b> E / Space &nbsp; <b>Pokémon:</b> P &nbsp; <b>Bag:</b> B &nbsp; <b>Pause:</b> Esc. On phones, use the on-screen arrows. Walk through the tall grass to find wild Pokémon.</p>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('world'),ctx=canvas.getContext('2d');
+const TILE=32,MAP_W=30,MAP_H=18,W=canvas.width,H=canvas.height;
+const species={
+ Bulbasaur:{emoji:'🌱',types:['grass','poison'],hp:22,attack:8,defense:9,moves:[['Vine Whip','grass',45],['Tackle','normal',40],['Poison Powder','poison',25]]},
+ Charmander:{emoji:'🔥',types:['fire'],hp:20,attack:10,defense:7,moves:[['Ember','fire',40],['Scratch','normal',40],['Quick Attack','normal',40]]},
+ Squirtle:{emoji:'💧',types:['water'],hp:23,attack:8,defense:10,moves:[['Water Gun','water',40],['Tackle','normal',40],['Bite','dark',45]]},
+ Pidgey:{emoji:'🐦',types:['normal','flying'],hp:18,attack:7,defense:6,moves:[['Gust','flying',40],['Quick Attack','normal',40],['Tackle','normal',40]]},
+ Rattata:{emoji:'🐭',types:['normal'],hp:17,attack:9,defense:6,moves:[['Quick Attack','normal',40],['Bite','dark',45],['Tackle','normal',40]]},
+ Caterpie:{emoji:'🐛',types:['bug'],hp:19,attack:6,defense:6,moves:[['Bug Bite','bug',40],['Tackle','normal',40]]},
+ Pikachu:{emoji:'⚡',types:['electric'],hp:19,attack:10,defense:7,moves:[['Thunder Shock','electric',40],['Quick Attack','normal',40],['Iron Tail','steel',50]]},
+ Oddish:{emoji:'🌼',types:['grass','poison'],hp:21,attack:7,defense:8,moves:[['Absorb','grass',35],['Acid','poison',40],['Tackle','normal',40]]},
+ Geodude:{emoji:'🪨',types:['rock','ground'],hp:24,attack:10,defense:11,moves:[['Rock Throw','rock',50],['Tackle','normal',40]]}
+};
+const effectiveness={
+ normal:{rock:.5,ghost:0,steel:.5},
+ fire:{grass:2,ice:2,bug:2,steel:2,fire:.5,water:.5,rock:.5,dragon:.5},
+ water:{fire:2,ground:2,rock:2,water:.5,grass:.5,dragon:.5},
+ grass:{water:2,ground:2,rock:2,fire:.5,grass:.5,poison:.5,flying:.5,bug:.5,dragon:.5,steel:.5},
+ electric:{water:2,flying:2,electric:.5,grass:.5,dragon:.5,ground:0},
+ poison:{grass:2,poison:.5,ground:.5,rock:.5,ghost:.5,steel:0},
+ flying:{grass:2,fighting:2,bug:2,electric:.5,rock:.5,steel:.5},
+ bug:{grass:2,psychic:2,dark:2,fire:.5,fighting:.5,poison:.5,flying:.5,ghost:.5,steel:.5},
+ rock:{fire:2,ice:2,flying:2,bug:2,fighting:.5,ground:.5,steel:.5},
+ ground:{fire:2,electric:2,poison:2,rock:2,steel:2,grass:.5,bug:.5,flying:0},
+ dark:{psychic:2,ghost:2,fighting:.5,dark:.5,fairy:.5},
+ steel:{ice:2,rock:2,fairy:2,fire:.5,water:.5,electric:.5,steel:.5}
+};
+let player={x:8.5*TILE,y:10.2*TILE,dir:'down'};
+let keys={},last=0,toastUntil=0,toastMessage='',encounterCooldown=1,grassStep=0;
+let team=[],balls=8,potions=3,trainerBeaten=false,activeIndex=0;
+let battle=null,menuMode='',paused=false,soundOn=true,audio=null,worldTime=0;
+const trainer={x:16.5*TILE,y:8.5*TILE};
+const trees=[[1,1],[2,1],[1,2],[13,1],[14,1],[27,1],[28,1],[28,2],[1,16],[2,16],[3,16],[28,16],[28,15],[11,2],[12,2],[23,2],[24,2],[25,2],[5,15],[6,15]];
+function say(msg,ms=2600){toastMessage=msg;toastUntil=performance.now()+ms;$('toast').textContent=msg;}
+function sound(freq,dur=.08,wave='sine'){
+ if(!soundOn)return;
+ try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=wave;o.frequency.value=freq;g.gain.setValueAtTime(.0001,audio.currentTime);g.gain.exponentialRampToValueAtTime(.075,audio.currentTime+.012);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur+.02);}catch(e){}
+}
+function makeMon(name,level){
+ const s=species[name],maxHp=s.hp+Math.max(0,level-1)*3;
+ return {name,level,maxHp,hp:maxHp,xp:0,attack:s.attack+Math.floor(level/2),defense:s.defense+Math.floor(level/2),types:s.types.slice(),emoji:s.emoji,moves:s.moves.map(m=>({name:m[0],type:m[1],power:m[2],pp:15,maxPP:15}))};
+}
+function activeMon(){return team[activeIndex]||team[0];}
+function updateHud(){
+ $('trainerName').textContent='GREENLEAF TRAINER';
+ $('partyCount').textContent=team.length+' / 6';
+ $('ballCount').textContent=balls;
+}
+function startGame(starter){
+ team=[makeMon(starter,5)];activeIndex=0;balls=8;potions=3;trainerBeaten=false;player={x:8.5*TILE,y:10.2*TILE,dir:'down'};
+ $('intro').classList.add('hidden');updateHud();say('You chose '+starter+'! Your adventure begins. Head east to the tall grass.',4200);sound(660,.1);saveGame();last=performance.now();requestAnimationFrame(loop);
+}
+function saveGame(){try{localStorage.setItem('pocketQuestSave',JSON.stringify({team,balls,potions,trainerBeaten,player}));}catch(e){}}
+function loadGame(){
+ try{const s=JSON.parse(localStorage.getItem('pocketQuestSave')||'null');if(s&&Array.isArray(s.team)&&s.team.length){team=s.team;balls=s.balls??8;potions=s.potions??3;trainerBeaten=!!s.trainerBeaten;player=s.player||player;activeIndex=0;updateHud();$('intro').classList.add('hidden');say('Welcome back! Your adventure has been restored.',2800);last=performance.now();requestAnimationFrame(loop);return true;}}catch(e){}return false;
+}
+function terrain(x,y){
+ if(x<0||y<0||x>=MAP_W||y>=MAP_H)return 'wall';
+ if(trees.some(t=>t[0]===x&&t[1]===y))return 'tree';
+ if(x>=3&&x<=6&&y>=3&&y<=6)return 'building';
+ if(x>=10&&x<=13&&y>=3&&y<=6)return 'building';
+ if((x>=18&&x<=27&&y>=4&&y<=9)||(x>=21&&x<=28&&y>=12&&y<=16))return 'tall';
+ if(x>=1&&x<=16&&y>=7&&y<=11)return 'path';
+ if(x===16&&y>=2&&y<=16)return 'path';
+ if(x>=2&&x<=16&&y>=2&&y<=6)return 'grass';
+ if(x<=4&&y>=12&&y<=14)return 'water';
+ return 'grass';
+}
+function blocked(x,y){
+ const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),t=terrain(tx,ty);
+ return ['wall','tree','building','water'].includes(t);
+}
+function collides(x,y){
+ const r=10;
+ return blocked(x-r,y-r)||blocked(x+r,y-r)||blocked(x-r,y+r)||blocked(x+r,y+r);
+}
+function tallAt(x,y){return terrain(Math.floor(x/TILE),Math.floor(y/TILE))==='tall';}
+function drawMap(camX,camY){
+ ctx.clearRect(0,0,W,H);
+ for(let y=0;y<MAP_H;y++)for(let x=0;x<MAP_W;x++){
+  const t=terrain(x,y),sx=x*TILE-camX,sy=y*TILE-camY;
+  if(t==='path'){ctx.fillStyle=((x+y)%2)?'#b89b6b':'#c6aa79';ctx.fillRect(sx,sy,TILE,TILE);ctx.fillStyle='#a88e64';if((x*7+y*3)%4===0)ctx.fillRect(sx+7,sy+22,3,2);}
+  else if(t==='water'){ctx.fillStyle='#559db1';ctx.fillRect(sx,sy,TILE,TILE);ctx.strokeStyle='#9ad6da';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx+5,sy+10+Math.sin(worldTime+x)*2);ctx.lineTo(sx+24,sy+10);ctx.stroke();}
+  else{ctx.fillStyle=((x+y)%2)?'#78b25f':'#82ba67';ctx.fillRect(sx,sy,TILE,TILE);if((x*11+y*5)%7===0){ctx.fillStyle='#689d55';ctx.fillRect(sx+6,sy+8,3,3);}}
+  if(t==='tall'){
+   ctx.fillStyle='#4b9348';ctx.fillRect(sx,sy,TILE,TILE);
+   for(let i=0;i<5;i++){const bx=sx+4+i*6,by=sy+14+(i%2)*5;ctx.fillStyle=i%2?'#a4d66c':'#d0e879';ctx.beginPath();ctx.moveTo(bx,by+14);ctx.quadraticCurveTo(bx-3,by+5,bx+1,by-1);ctx.quadraticCurveTo(bx+7,by+7,bx+3,by+14);ctx.fill();}
+  }
+  if(t==='tree'){
+   ctx.fillStyle='#72563a';ctx.fillRect(sx+13,sy+15,7,17);
+   ctx.fillStyle='#2d7141';ctx.beginPath();ctx.arc(sx+16,sy+12,15,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#4b9652';ctx.beginPath();ctx.arc(sx+11,sy+8,9,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#75b963';ctx.fillRect(sx+6,sy+3,4,4);
+  }
+ }
+ drawBuilding(3,3,4,4,'POKÉMON','CENTER',camX,camY,'#d7e5d2');
+ drawBuilding(10,3,4,4,'TRAINER','HOUSE',camX,camY,'#efc88c');
+ // small town sign
+ const signX=9*TILE-camX,signY=10*TILE-camY;
+ ctx.fillStyle='#66462b';ctx.fillRect(signX+13,signY+9,6,20);ctx.fillStyle='#e2d4a9';ctx.fillRect(signX+2,signY+5,27,15);ctx.fillStyle='#55452f';ctx.font='bold 6px system-ui';ctx.textAlign='center';ctx.fillText('ROUTE 1',signX+15,signY+14);
+ if(!trainerBeaten)drawNpc(trainer.x-camX,trainer.y-camY);
+ drawPlayer(player.x-camX,player.y-camY,player.dir);
+}
+function drawBuilding(tx,ty,tw,th,line1,line2,cx,cy,roof){
+ const x=tx*TILE-cx,y=ty*TILE-cy,w=tw*TILE,h=th*TILE;
+ ctx.fillStyle='#6b5945';ctx.fillRect(x-4,y+12,w+8,h-8);
+ ctx.fillStyle=roof;ctx.fillRect(x,y,w,h-12);
+ ctx.fillStyle='#f6e8c9';ctx.fillRect(x+8,y+18,w-16,25);
+ ctx.fillStyle='#445647';ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillText(line1,x+w/2,y+29);ctx.font='bold 8px system-ui';ctx.fillText(line2,x+w/2,y+39);
+ ctx.fillStyle='#a45b42';ctx.fillRect(x+w/2-9,y+h-35,18,28);ctx.fillStyle='#f0cb8c';ctx.fillRect(x+w/2+4,y+h-22,3,3);
+ ctx.fillStyle='#e5ded0';ctx.fillRect(x-5,y+5,w+10,10);
+}
+function drawNpc(x,y){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(0,12,12,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#594477';ctx.fillRect(-8,-3,16,15);ctx.fillStyle='#dfb27e';ctx.beginPath();ctx.arc(0,-11,8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#553b2d';ctx.fillRect(-8,-19,16,7);ctx.fillStyle='#f3d9a8';ctx.fillRect(-5,-12,2,2);ctx.fillRect(3,-12,2,2);
+ ctx.restore();
+}
+function drawPlayer(x,y,dir){
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(0,12,12,5,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#b94436';ctx.fillRect(-8,-4,16,16);
+ ctx.fillStyle='#304e8e';ctx.fillRect(-7,8,6,7);ctx.fillRect(1,8,6,7);
+ ctx.fillStyle='#f0c393';ctx.beginPath();ctx.arc(0,-10,8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#b73d2f';ctx.fillRect(-9,-17,18,5);ctx.fillRect(-6,-21,12,4);
+ ctx.fillStyle='#34402e';if(dir==='left')ctx.fillRect(-6,-12,2,2);else if(dir==='right')ctx.fillRect(4,-12,2,2);else{ctx.fillRect(-4,-12,2,2);ctx.fillRect(3,-12,2,2);}
+ ctx.restore();
+}
+function loop(now){
+ if(!team.length)return;
+ const dt=Math.min(.04,(now-last)/1000||0);last=now;worldTime+=dt;
+ if(!battle&&!menuMode&&!paused){
+  let dx=0,dy=0;
+  if(keys.left||keys.a){dx-=1;player.dir='left';}
+  if(keys.right||keys.d){dx+=1;player.dir='right';}
+  if(keys.up||keys.w){dy-=1;player.dir='up';}
+  if(keys.down||keys.s){dy+=1;player.dir='down';}
+  if(dx||dy){const len=Math.hypot(dx,dy);dx=dx/len*105*dt;dy=dy/len*105*dt;
+   if(!collides(player.x+dx,player.y))player.x+=dx;
+   if(!collides(player.x,player.y+dy))player.y+=dy;
+   if(tallAt(player.x,player.y)){grassStep+=dt;if(grassStep>1.0&&Math.random()<.13){grassStep=0;beginWild();}}
+   else grassStep=0;
+  }else grassStep=Math.max(0,grassStep-dt*.3);
+  encounterCooldown=Math.max(0,encounterCooldown-dt);
+  if(now>toastUntil)$('toast').textContent='Explore the town. The tall grass to the east hides wild Pokémon.';
+ }
+ const camX=Math.max(0,Math.min(MAP_W*TILE-W,player.x-W/2));
+ const camY=Math.max(0,Math.min(MAP_H*TILE-H,player.y-H/2));
+ drawMap(camX,camY);
+ if(team.length)requestAnimationFrame(loop);
+}
+function beginWild(){
+ if(encounterCooldown>0||battle||!team.length)return;
+ encounterCooldown=3.5;const names=['Pidgey','Rattata','Caterpie','Oddish','Pikachu','Geodude'];
+ const weights=['Pidgey','Pidgey','Rattata','Rattata','Caterpie','Oddish','Pikachu','Geodude'];
+ const name=weights[Math.floor(Math.random()*weights.length)];
+ startBattle([makeMon(name,2+Math.floor(Math.random()*3))],false);
+}
+function startBattle(enemies,isTrainer){
+ battle={enemies,enemyIndex:0,isTrainer,busy:false};
+ $('battleOverlay').classList.remove('hidden');
+ $('battleKind').textContent=isTrainer?'TRAINER BATTLE':'WILD ENCOUNTER';
+ renderBattle();$('battleMessage').textContent=isTrainer?'Youngster Kai challenges you!':'A wild '+enemies[0].name+' appeared!';
+ sound(300,.14,'triangle');
+}
+function foe(){return battle&&battle.enemies[battle.enemyIndex];}
+function hpColor(mon){const r=mon.hp/mon.maxHp;return r>.5?'':r>.22?'warn':'low';}
+function renderBattle(){
+ if(!battle)return;
+ const f=foe(),p=activeMon();
+ if(!f||!p)return;
+ $('foeName').textContent=f.name+' Lv. '+f.level;$('foeEmoji').textContent=f.emoji;$('foeHpText').textContent='HP '+Math.max(0,f.hp)+' / '+f.maxHp;
+ $('foeHp').style.width=Math.max(0,f.hp/f.maxHp*100)+'%';$('foeHp').className='hpfill '+hpColor(f);
+ $('youName').textContent=p.name+' Lv. '+p.level;$('youEmoji').textContent=p.emoji;$('youHpText').textContent='HP '+Math.max(0,p.hp)+' / '+p.maxHp;
+ $('youHp').style.width=Math.max(0,p.hp/p.maxHp*100)+'%';$('youHp').className='hpfill '+hpColor(p);
+ $('battleBalls').textContent='POKÉ BALLS: '+balls;
+ const actions=$('battleActions');actions.innerHTML='';
+ p.moves.forEach((m,i)=>{const b=document.createElement('button');b.className='action';b.innerHTML=m.name+'<span>'+m.type.toUpperCase()+' · PP '+m.pp+'/'+m.maxPP+'</span>';b.disabled=m.pp<=0||battle.busy;b.addEventListener('click',()=>useMove(i));actions.appendChild(b);});
+ const bag=document.createElement('button');bag.className='action';bag.innerHTML='BAG<span>'+balls+' Poké Balls · '+potions+' Potions</span>';bag.disabled=battle.busy;bag.addEventListener('click',battleBag);actions.appendChild(bag);
+ const swap=document.createElement('button');swap.className='action';swap.innerHTML='POKÉMON<span>Switch your active partner</span>';swap.disabled=battle.busy||team.filter(m=>m.hp>0).length<2;swap.addEventListener('click',()=>openParty(true));actions.appendChild(swap);
+ const run=document.createElement('button');run.className='action';run.innerHTML='RUN<span>Escape the wild encounter</span>';run.disabled=battle.busy||battle.isTrainer;run.addEventListener('click',runAway);actions.appendChild(run);
+}
+function typeMultiplier(moveType,types){let mult=1;for(const t of types)mult*=effectiveness[moveType]?.[t]??1;return mult;}
+function calculateDamage(user,target,move){
+ const mult=typeMultiplier(move.type,target.types);
+ if(mult===0)return {damage:0,mult};
+ const stab=user.types.includes(move.type)?1.5:1;
+ const base=Math.floor((((2*user.level/5+2)*move.power*user.attack/Math.max(1,target.defense))/35)+2);
+ return {damage:Math.max(1,Math.floor(base*mult*stab*(.85+Math.random()*.15))),mult};
+}
+function useMove(i){
+ if(!battle||battle.busy)return;const p=activeMon(),f=foe(),m=p.moves[i];if(!m||m.pp<=0)return;
+ battle.busy=true;m.pp--;const hit=Math.random()<.94;
+ if(!hit){$('battleMessage').textContent=p.name+"'s "+m.name+" missed!";}
+ else{
+  const result=calculateDamage(p,f,m);f.hp=Math.max(0,f.hp-result.damage);
+  let extra=result.mult>1?' It was super effective!':result.mult>0&&result.mult<1?' It was not very effective...':result.mult===0?' It had no effect.':'';
+  $('battleMessage').textContent=p.name+' used '+m.name+'!'+extra;
+  sound(result.mult>1?760:420,.1,result.mult>1?'square':'sine');
+ }
+ renderBattle();
+ setTimeout(()=>{if(!battle)return;if(foe().hp<=0){enemyFainted();return;}enemyTurn();},550);
+}
+function enemyTurn(){
+ if(!battle)return;const f=foe(),p=activeMon();
+ const m=f.moves[Math.floor(Math.random()*f.moves.length)];
+ const result=calculateDamage(f,p,m);p.hp=Math.max(0,p.hp-result.damage);
+ $('battleMessage').textContent=f.name+' used '+m.name+'!'+(result.mult>1?' It was super effective!':'');
+ sound(180,.1,'sawtooth');renderBattle();
+ if(p.hp<=0){
+  const next=team.findIndex((mon,i)=>i!==activeIndex&&mon.hp>0);
+  if(next>=0){activeIndex=next;setTimeout(()=>{if(!battle)return;$('battleMessage').textContent=p.name+' fainted! Go, '+activeMon().name+'!';battle.busy=false;renderBattle();},550);}
+  else{setTimeout(()=>{if(!battle)return;$('battleMessage').textContent='Your team has fainted! You are taken back to the Pokémon Centre.';setTimeout(recoverParty,900);},500);}
+ }else{battle.busy=false;renderBattle();}
+}
+function enemyFainted(){
+ if(!battle)return;
+ const defeated=foe();
+ const p=activeMon();p.xp+=defeated.level*6;
+ let levelText='';
+ while(p.xp>=p.level*12){p.xp-=p.level*12;p.level++;p.maxHp+=4;p.attack+=2;p.defense+=1;p.hp=Math.min(p.maxHp,p.hp+4);levelText=' '+p.name+' grew to level '+p.level+'!';}
+ if(battle.enemyIndex<battle.enemies.length-1){
+  battle.enemyIndex++;$('battleMessage').textContent='The opposing '+defeated.name+' fainted! '+battle.enemies[battle.enemyIndex].name+' is sent out!'+levelText;
+  battle.busy=true;renderBattle();setTimeout(()=>{if(!battle)return;battle.busy=false;renderBattle();},650);
+ }else{
+  const wasTrainer=battle.isTrainer;battle=null;$('battleOverlay').classList.add('hidden');updateHud();saveGame();
+  if(wasTrainer){trainerBeaten=true;say('You defeated Youngster Kai! The route ahead is clear.'+levelText,3800);sound(880,.2);}
+  else say(defeated.name+' fainted! '+p.name+' gained experience.'+levelText,3500);
+  if(!wasTrainer&&Math.random()<.25){balls++;say('You found a Poké Ball!'+(levelText||''),2600);}
+ }
+}
+function recoverParty(){
+ if(!battle)return;battle=null;$('battleOverlay').classList.add('hidden');
+ team.forEach(m=>{m.hp=m.maxHp;m.moves.forEach(x=>x.pp=x.maxPP);});
+ activeIndex=0;player.x=8.5*TILE;player.y=10.2*TILE;updateHud();saveGame();say('The Pokémon Centre healed your whole team. Keep going!',3600);sound(500,.2);
+}
+function runAway(){
+ if(!battle||battle.busy)return;
+ battle=null;$('battleOverlay').classList.add('hidden');say('You got away safely.');encounterCooldown=2;sound(300,.08);
+}
+function throwBall(){
+ if(!battle||battle.busy)return;
+ if(battle.isTrainer){$('battleMessage').textContent="You can't catch another Trainer's Pokémon!";sound(160,.1);return;}
+ if(balls<=0){$('battleMessage').textContent='You are out of Poké Balls!';return;}
+ const f=foe();balls--;const chance=.23+.62*(1-f.hp/f.maxHp);
+ $('battleMessage').textContent='You threw a Poké Ball...';updateHud();$('battleBalls').textContent='POKÉ BALLS: '+balls;battle.busy=true;
+ setTimeout(()=>{
+  if(!battle)return;
+  if(Math.random()<chance){
+   if(team.length<6){team.push({...f,hp:f.maxHp,moves:f.moves.map(m=>({...m}))});$('battleMessage').textContent='Gotcha! '+f.name+' was caught!';}
+   else{$('battleMessage').textContent=f.name+' was caught, but your party is full! It was sent to the PC.';}
+   renderBattle();setTimeout(()=>{if(!battle)return;battle=null;$('battleOverlay').classList.add('hidden');updateHud();saveGame();say('Pokémon caught! Your team is growing.',2800);sound(900,.2);},850);
+  }else{$('battleMessage').textContent='Oh no! '+f.name+' broke free!';renderBattle();setTimeout(()=>{if(!battle)return;enemyTurn();},550);}
+ },650);
+}
+function usePotion(inBattle){
+ if(potions<=0){if(inBattle)$('battleMessage').textContent='You have no Potions left!';else say('You are out of Potions.');return;}
+ const target=activeMon();if(target.hp>=target.maxHp){if(inBattle)$('battleMessage').textContent=target.name+' already has full HP!';else say(target.name+' already has full HP.');return;}
+ potions--;target.hp=Math.min(target.maxHp,target.hp+20);updateHud();saveGame();
+ if(inBattle){$('battleMessage').textContent='You used a Potion on '+target.name+'!';battle.busy=true;renderBattle();setTimeout(()=>{if(battle){enemyTurn();}},500);}
+ else{say('Used a Potion. '+target.name+' recovered some HP.');}
+}
+function battleBag(){
+ if(!battle||battle.busy)return;
+ const actions=$('battleActions');actions.innerHTML='';
+ const ball=document.createElement('button');ball.className='action';ball.innerHTML='THROW POKÉ BALL<span>'+balls+' remaining</span>';ball.addEventListener('click',throwBall);actions.appendChild(ball);
+ const pot=document.createElement('button');pot.className='action';pot.innerHTML='USE POTION<span>'+potions+' remaining · restores 20 HP</span>';pot.addEventListener('click',()=>usePotion(true));actions.appendChild(pot);
+ const back=document.createElement('button');back.className='action';back.textContent='BACK';back.addEventListener('click',renderBattle);actions.appendChild(back);
+}
+function openParty(inBattle){
+ if(inBattle&&battle?.busy)return;
+ menuMode=inBattle?'battleParty':'party';$('menuTitle').textContent='YOUR POKÉMON';
+ const list=$('menuList');list.innerHTML='';
+ team.forEach((m,i)=>{
+  const row=document.createElement('div');row.className='menu-row';
+  const info=document.createElement('div');info.className='info';
+  info.innerHTML='<strong>'+m.emoji+' '+m.name+' · Lv. '+m.level+'</strong><small>HP '+m.hp+'/'+m.maxHp+' · '+m.types.join(' / ').toUpperCase()+'</small>';
+  const btn=document.createElement('button');btn.textContent=i===activeIndex?'ACTIVE':'SWITCH';btn.disabled=i===activeIndex||m.hp<=0;
+  btn.addEventListener('click',()=>{
+   activeIndex=i;$('menuOverlay').classList.add('hidden');menuMode='';
+   if(inBattle&&battle){$('battleMessage').textContent='Go, '+m.name+'!';battle.busy=true;renderBattle();setTimeout(()=>{if(battle)enemyTurn();},450);}
+   else{say(m.name+' is now leading your team.');}
+   updateHud();
+  });
+  row.append(info,btn);list.appendChild(row);
+ });
+ $('menuOverlay').classList.remove('hidden');
+}
+function openBag(){
+ if(battle||menuMode)return;
+ menuMode='bag';$('menuTitle').textContent='YOUR BAG';const list=$('menuList');list.innerHTML='';
+ const row=document.createElement('div');row.className='menu-row';row.innerHTML='<div class="info"><strong>🧪 Potion × '+potions+'</strong><small>Restores 20 HP to your active Pokémon.</small></div>';
+ const use=document.createElement('button');use.textContent='USE';use.disabled=potions<=0;use.addEventListener('click',()=>{usePotion(false);$('menuOverlay').classList.add('hidden');menuMode='';});row.appendChild(use);list.appendChild(row);
+ const ballsRow=document.createElement('div');ballsRow.className='menu-row';ballsRow.innerHTML='<div class="info"><strong>🔴 Poké Ball × '+balls+'</strong><small>Throw these during wild Pokémon battles.</small></div>';list.appendChild(ballsRow);
+ $('menuOverlay').classList.remove('hidden');
+}
+function interact(){
+ if(!team.length||battle||menuMode||paused)return;
+ const dHeal=Math.hypot(player.x-5*TILE,player.y-7.15*TILE);
+ const dTrainer=Math.hypot(player.x-trainer.x,player.y-trainer.y);
+ if(dHeal<82){team.forEach(m=>{m.hp=m.maxHp;m.moves.forEach(x=>x.pp=x.maxPP);});activeIndex=0;updateHud();saveGame();say('Welcome to the Pokémon Centre! Your team is fully healed.');sound(700,.18);return;}
+ if(dTrainer<62&&!trainerBeaten){startBattle([makeMon('Rattata',4),makeMon('Pidgey',5)],true);return;}
+ if(dTrainer<62&&trainerBeaten){say('Youngster Kai: You have got a strong team!');return;}
+ const signD=Math.hypot(player.x-9.5*TILE,player.y-10*TILE);
+ if(signD<55){say('ROUTE 1 — Wild Pokémon live in the tall grass to the east.');return;}
+ say('Nothing to interact with here. Try the tall grass or the Pokémon Centre.');
+}
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+ if(k==='escape'){if(!$('menuOverlay').classList.contains('hidden')){$('menuOverlay').classList.add('hidden');menuMode='';}else if(!battle){paused=!paused;say(paused?'Adventure paused. Press Escape to continue.':'Back to the adventure.');}return;}
+ if(k==='e'||k===' '){if(!e.repeat)interact();return;}
+ if(k==='p'){if(!battle&&!menuMode)openParty(false);return;}
+ if(k==='b'){if(!battle&&!menuMode)openBag();return;}
+ if(k==='arrowup'||k==='w')keys.up=true;
+ if(k==='arrowdown'||k==='s')keys.down=true;
+ if(k==='arrowleft'||k==='a')keys.left=true;
+ if(k==='arrowright'||k==='d')keys.right=true;
+});
+window.addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(k==='arrowup'||k==='w')keys.up=false;
+ if(k==='arrowdown'||k==='s')keys.down=false;
+ if(k==='arrowleft'||k==='a')keys.left=false;
+ if(k==='arrowright'||k==='d')keys.right=false;
+});
+document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.starter)));
+$('partyBtn').addEventListener('click',()=>{if(!battle&&!menuMode)openParty(false);});
+$('bagBtn').addEventListener('click',openBag);
+$('closeMenu').addEventListener('click',()=>{$('menuOverlay').classList.add('hidden');menuMode='';});
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent='SOUND: '+(soundOn?'ON':'OFF');if(soundOn)sound(600);});
+$('resultBtn').addEventListener('click',()=>{$('resultOverlay').classList.add('hidden');});
+$('interactBtn').addEventListener('click',interact);
+document.querySelectorAll('[data-dir]').forEach(b=>{
+ const d=b.dataset.dir;
+ b.addEventListener('pointerdown',e=>{e.preventDefault();keys[d]=true;b.setPointerCapture(e.pointerId);});
+ const end=e=>{e.preventDefault();keys[d]=false;};
+ b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
+});
+$('intro').classList.remove('hidden');
+if(!loadGame()){
+ ctx.fillStyle='#78b15e';ctx.fillRect(0,0,W,H);drawMap(0,0);
+}
+})();
+</script>
+</body>
+</html>
