@@ -243,7 +243,7 @@ let keys={},last=0,toastUntil=0,toastMessage='',encounterCooldown=1,grassStep=0;
 let team=[],balls=12,potions=4,trainerBeaten=false,activeIndex=0;
 let badges=[],storyFlags={},storyStep=0,leagueStage=0;
 let battle=null,menuMode='',paused=false,soundOn=true,audio=null,worldTime=0;
-let storyLines=[],storyIndex=0,storyDone=null,controllerIndex=0,padConnected=false,padPrev=[],padLoopStarted=false,padNavTimer=0;
+let storyLines=[],storyIndex=0,storyDone=null,controllerIndex=0,padConnected=false,padPrev=[],padLoopStarted=false,padNavTimer=0,mainLoopStarted=false;
 const padMove={up:false,down:false,left:false,right:false};
 const townBuildings=[
  {x:3,y:4,w:4,h:4,title:'POKEMON',sub:'CENTRE',roof:'#cde0d1',town:'Greenleaf'},
@@ -271,7 +271,7 @@ const storyNPCs=[
  {id:'ghost',x:30*TILE,y:32*TILE,name:'The Bell Keeper',color:'#8d79a4'},
  {id:'gym4',x:33.5*TILE,y:31*TILE,name:'Vesper',color:'#8c6ba5'},
  {id:'harbour',x:14*TILE,y:33.5*TILE,name:'Captain Mira',color:'#5b92b8'},
- {id:'shrine',x:17.5*TILE,y:29*TILE,name:'Eclipse Scout',color:'#39334d'},
+ {id:'shrine',x:20.5*TILE,y:29*TILE,name:'Eclipse Scout',color:'#39334d'},
  {id:'league',x:54*TILE,y:35*TILE,name:'League Steward',color:'#b89b58'},
  {id:'elite1',x:49.5*TILE,y:34*TILE,name:'Elite Bram',color:'#9b784b'},
  {id:'elite2',x:55*TILE,y:28*TILE,name:'Elite Nyra',color:'#8971a8'},
@@ -308,7 +308,7 @@ function startGame(starter){
   'Your first partner will travel with you. Four Gym Leaders guard the road to Crownspire League.',
   'Lately, strange lights have appeared around Mirrorwake Lake. An organisation called Team Eclipse has been asking questions about an old legend.',
   'Your journey starts here. Visit the Greenleaf Gym when you feel ready — and do not ignore the stories people tell along the way.'
- ],()=>{storyFlags.intro=true;saveGame();say('Your adventure begins. Find Rowan at the Greenleaf Gym!',3500);last=performance.now();requestAnimationFrame(loop);});
+ ],()=>{storyFlags.intro=true;saveGame();say('Your adventure begins. Find Rowan at the Greenleaf Gym!',3500);startWorldLoop();});
 }
 function saveGame(){
  try{
@@ -359,7 +359,7 @@ function loadGame(){
    badges=Array.isArray(s.badges)?s.badges:[];storyFlags=s.storyFlags||{};storyStep=s.storyStep||0;leagueStage=s.leagueStage||0;activeIndex=0;
    paused=false;menuMode='';battle=null;keys={};updateHud();
    $('intro').classList.add('hidden');$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
-   say('Welcome back to the Lumen Isles. Your journey awaits.',2800);last=performance.now();requestAnimationFrame(loop);saveGame();return true;
+   say('Welcome back to the Lumen Isles. Your journey awaits.',2800);startWorldLoop();saveGame();return true;
   }
  }catch(e){}
  return false;
@@ -499,6 +499,10 @@ function drawPlayer(x,y,dir){
  ctx.fillStyle='#34402e';if(dir==='left')ctx.fillRect(-6,-12,2,2);else if(dir==='right')ctx.fillRect(4,-12,2,2);else{ctx.fillRect(-4,-12,2,2);ctx.fillRect(3,-12,2,2);}
  ctx.restore();
 }
+function startWorldLoop(){
+ if(mainLoopStarted)return;
+ mainLoopStarted=true;last=performance.now();requestAnimationFrame(loop);
+}
 function loop(now){
  if(!team.length)return;
  const dt=Math.min(.04,(now-last)/1000||0);last=now;worldTime+=dt;
@@ -522,7 +526,7 @@ function loop(now){
  drawMap(camX,camY);
  if(team.length)requestAnimationFrame(loop);
 }
-function isVisible(id){return $(id).classList.contains('hidden');}
+function isVisible(id){return !$(id).classList.contains('hidden');}
 function showStory(title,lines,onDone){
  storyLines=Array.isArray(lines)?lines.slice():[String(lines)];
  storyIndex=0;storyDone=typeof onDone==='function'?onDone:null;
@@ -846,7 +850,7 @@ function openBag(){
  add('🔴 Poké Ball × '+balls,'Use during wild encounters to catch new Fakemon.');
  if(storyFlags.shard)add('💠 Resonance Shard × 3','A fragment of the ancient seal. It glows near Zarbit.');
  add('🏅 Gym Badges × '+badges.length,'Your earned badges: '+(badges.join(', ')||'None yet.'));
- add('📜 Field Journal',objectiveText(),()=>openQuest());
+ add('📜 Field Journal',objectiveText(),()=>{$('menuOverlay').classList.add('hidden');menuMode='';openQuest();});
  $('menuOverlay').classList.remove('hidden');
 }
 function handleNpc(id){
