@@ -8,7 +8,7 @@ A browser-based 2D side-scrolling zombie survival shooter. This is an original g
 - **[CITY DRIVE — Driving Game](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./driving.html)** — open-city driving, traffic, drifting and delivery missions.
 
 - **[BLAST SORT — Bomb Sorting Panic](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./bomb-sort.html)** — sort red and black bombs before they explode.
-- **[POCKET QUEST — Pokémon Adventure](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./pokemon.html)** — explore, battle wild Pokémon and catch a team.
+- **[POCKET QUEST — The Lumen Isles](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./pokemon.html)** — an original Fakemon adventure with six settlements, four Gyms, a legendary mystery, two Elite Four battles and a Champion.
 
 Both games run in the browser. No game installation is needed.
 
@@ -45,3 +45,20 @@ The weapon does not fire automatically. Hold the fire button to shoot.
 - Browser Gamepad API for compatible controllers
 - Web Audio API sound effects
 - GitHub Pages hosting
+
+
+## POCKET QUEST — The Lumen Isles
+
+- Choose Leafnix, Flamora or Aquarion as your starter.
+- Explore Greenleaf, Mirrorwake, Cinderfall, Hollowveil, Tideglass Harbour and Crownspire.
+- Investigate Mirrorwake Lake, Ashencrag Volcano, Hollowveil's Bell Tower and the Sunken Shrine.
+- Earn four Gym Badges, challenge two Elite Four members and face Champion Selene.
+- Meet the legendary Fakemon Zarbit and uncover Team Eclipse's plan.
+- Catch and train Fakemon, manage a six-member party and store extras in PC Storage.
+- The title screen has a save slot. Use **Continue Journey** to load or **New Adventure** to start over. Saves are stored in this browser.
+
+### POCKET QUEST controls
+
+- **WASD / arrow keys** — move; **E / Space** — interact
+- **P** — party; **B** — bag; **Esc** — pause and save
+- **PlayStation controller** — left stick or D-pad move, **Cross** interact / confirm, **Circle** back / run, **Square** bag, **Triangle** party, **Options** pause
