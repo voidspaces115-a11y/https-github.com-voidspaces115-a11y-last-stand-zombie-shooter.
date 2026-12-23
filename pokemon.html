@@ -26,6 +26,8 @@ button{font:inherit;cursor:pointer}
 .hudvalue{font-size:17px;font-weight:950;margin-top:2px}
 .gameframe{position:relative;background:#1a2a20;padding:10px;border:1px solid #536b55;border-radius:19px;box-shadow:0 22px 65px #0008}
 canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;border-radius:11px;background:#7ab15f;outline:1px solid #7d9b70}
+.party-art{display:inline-block;width:36px;height:36px;vertical-align:middle;margin-right:8px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:180px 36px;image-rendering:pixelated}
+.party-art.art-0{background-position:0 0}.party-art.art-1{background-position:-36px 0}.party-art.art-2{background-position:-72px 0}.party-art.art-3{background-position:-108px 0}.party-art.art-4{background-position:-144px 0}
 .pad-status{font-size:9px;font-weight:900;letter-spacing:1px;color:#c7d7c1;padding:7px 9px;border:1px solid #536a56;border-radius:9px;background:#17251c}
 .title-screen{width:min(100%,760px);max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border:2px solid #d5c083;border-radius:16px;background:#111b17;box-shadow:0 20px 70px #000b}
 .cover-scene{position:relative;min-height:180px;background-image:linear-gradient(180deg,#07121b24,#07121b02 38%,#07121b60),url('./assets/pocket-quest-cover.webp');background-size:cover;background-position:center 47%;image-rendering:pixelated}
@@ -298,6 +300,7 @@ function updateHud(){
 function startGame(starter){
  team=[makeMon(starter,5)];activeIndex=0;balls=12;potions=4;trainerBeaten=false;badges=[];storyFlags={intro:false,lake:false,volcano:false,ghost:false,harbour:false,legendary:false,champion:false};storyStep=0;leagueStage=0;
  player={x:8.5*TILE,y:13.5*TILE,dir:'down'};
+ paused=false;$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
  $('intro').classList.add('hidden');updateHud();sound(660,.1);saveGame();
  showStory('GREENLEAF TOWN',[
   'Professor Fern: At last! A new Trainer. Welcome to the Lumen Isles, a region shaped by wild and wonderful Fakemon.',
@@ -484,6 +487,10 @@ function drawNpc(x,y,color){
 function drawPlayer(x,y,dir){
  ctx.save();ctx.translate(x,y);
  ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(0,12,12,5,0,0,Math.PI*2);ctx.fill();
+ // Tiny explorer's backpack and straps.
+ ctx.fillStyle='#704323';ctx.fillRect(-12,-5,6,13);ctx.fillStyle='#d99542';ctx.fillRect(-13,-7,7,10);
+ ctx.fillStyle='#f0c05e';ctx.fillRect(-12,-4,5,2);ctx.fillStyle='#4b3426';ctx.fillRect(-11,2,4,3);
+ ctx.strokeStyle='#e2b37a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-7,-3);ctx.lineTo(-5,7);ctx.stroke();
  ctx.fillStyle='#b94436';ctx.fillRect(-8,-4,16,16);
  ctx.fillStyle='#304e8e';ctx.fillRect(-7,8,6,7);ctx.fillRect(1,8,6,7);
  ctx.fillStyle='#f0c393';ctx.beginPath();ctx.arc(0,-10,8,0,Math.PI*2);ctx.fill();
@@ -813,7 +820,7 @@ function openParty(inBattle){
  team.forEach((m,i)=>{
   const row=document.createElement('div');row.className='menu-row';
   const info=document.createElement('div');info.className='info';
-  info.innerHTML='<strong>'+m.emoji+' '+m.name+' · Lv. '+m.level+'</strong><small>HP '+m.hp+'/'+m.maxHp+' · '+m.types.join(' / ').toUpperCase()+'</small>';
+  info.innerHTML='<strong><span class="party-art art-'+(Number.isInteger(m.sprite)?m.sprite:0)+'"></span>'+m.name+' · Lv. '+m.level+'</strong><small>HP '+m.hp+'/'+m.maxHp+' · '+m.types.join(' / ').toUpperCase()+'</small>';
   const btn=document.createElement('button');btn.textContent=i===activeIndex?'ACTIVE':'SWITCH';btn.disabled=i===activeIndex||m.hp<=0;
   btn.addEventListener('click',()=>{
    activeIndex=i;$('menuOverlay').classList.add('hidden');menuMode='';
@@ -827,10 +834,18 @@ function openParty(inBattle){
 }
 function openBag(){
  if(battle||menuMode)return;
- menuMode='bag';$('menuTitle').textContent='YOUR BAG';const list=$('menuList');list.innerHTML='';
- const row=document.createElement('div');row.className='menu-row';row.innerHTML='<div class="info"><strong>🧪 Potion × '+potions+'</strong><small>Restores 20 HP to your active Pokémon.</small></div>';
- const use=document.createElement('button');use.textContent='USE';use.disabled=potions<=0;use.addEventListener('click',()=>{usePotion(false);$('menuOverlay').classList.add('hidden');menuMode='';});row.appendChild(use);list.appendChild(row);
- const ballsRow=document.createElement('div');ballsRow.className='menu-row';ballsRow.innerHTML='<div class="info"><strong>🔴 Poké Ball × '+balls+'</strong><small>Throw these during wild Pokémon battles.</small></div>';list.appendChild(ballsRow);
+ menuMode='bag';$('menuTitle').textContent='TRAINER BAG';const list=$('menuList');list.innerHTML='';
+ const add=(name,desc,action=null,disabled=false)=>{
+  const row=document.createElement('div');row.className='menu-row';
+  const info=document.createElement('div');info.className='info';info.innerHTML='<strong>'+name+'</strong><small>'+desc+'</small>';row.appendChild(info);
+  if(action){const btn=document.createElement('button');btn.textContent='USE';btn.disabled=disabled;btn.addEventListener('click',action);row.appendChild(btn);}
+  list.appendChild(row);
+ };
+ add('🧪 Potion × '+potions,'Restores 20 HP to your leading Fakemon.',()=>{usePotion(false);$('menuOverlay').classList.add('hidden');menuMode='';},potions<=0);
+ add('🔴 Poké Ball × '+balls,'Use during wild encounters to catch new Fakemon.');
+ if(storyFlags.shard)add('💠 Resonance Shard × 3','A fragment of the ancient seal. It glows near Zarbit.');
+ add('🏅 Gym Badges × '+badges.length,'Your earned badges: '+(badges.join(', ')||'None yet.'));
+ add('📜 Field Journal',objectiveText(),()=>openQuest());
  $('menuOverlay').classList.remove('hidden');
 }
 function handleNpc(id){
@@ -946,7 +961,7 @@ function interact(){
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
- if(k==='escape'){if(!$('menuOverlay').classList.contains('hidden')){$('menuOverlay').classList.add('hidden');menuMode='';}else if(!battle){paused=!paused;say(paused?'Adventure paused. Press Escape to continue.':'Back to the adventure.');}return;}
+ if(k==='escape'){if(!$('storyOverlay').classList.contains('hidden'))storyAdvance();else if(!$('menuOverlay').classList.contains('hidden')){$('menuOverlay').classList.add('hidden');menuMode='';}else if(!$('pauseOverlay').classList.contains('hidden'))closePause();else if(!$('titleOverlay').classList.contains('hidden'))return;else if(!battle)openPause();return;}
  if(k==='e'||k===' '){if(!e.repeat)interact();return;}
  if(k==='p'){if(!battle&&!menuMode)openParty(false);return;}
  if(k==='b'){if(!battle&&!menuMode)openBag();return;}
@@ -963,8 +978,16 @@ window.addEventListener('keyup',e=>{
  if(k==='arrowright'||k==='d')keys.right=false;
 });
 document.querySelectorAll('[data-starter]').forEach(b=>b.addEventListener('click',()=>startGame(b.dataset.starter)));
+$('newBtn').addEventListener('click',()=>{$('titleOverlay').classList.add('hidden');$('intro').classList.remove('hidden');document.querySelector('[data-starter="Leafnix"]').focus();});
+$('loadBtn').addEventListener('click',()=>{if(!loadGame())refreshTitleSlot();});
+$('questBtn').addEventListener('click',openQuest);
 $('partyBtn').addEventListener('click',()=>{if(!battle&&!menuMode)openParty(false);});
 $('bagBtn').addEventListener('click',openBag);
+$('pauseBtn').addEventListener('click',()=>{if($('pauseOverlay').classList.contains('hidden'))openPause();else closePause();});
+$('resumeBtn').addEventListener('click',closePause);
+$('saveBtn').addEventListener('click',()=>{saveGame();$('pauseSummary').textContent='Game saved successfully. '+objectiveText();say('Journey saved!',2000);sound(760,.08);});
+$('titleBtn').addEventListener('click',returnToTitle);
+$('storyNext').addEventListener('click',storyAdvance);
 $('closeMenu').addEventListener('click',()=>{$('menuOverlay').classList.add('hidden');menuMode='';});
 $('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent='SOUND: '+(soundOn?'ON':'OFF');if(soundOn)sound(600);});
 $('resultBtn').addEventListener('click',()=>{$('resultOverlay').classList.add('hidden');});
@@ -975,10 +998,11 @@ document.querySelectorAll('[data-dir]').forEach(b=>{
  const end=e=>{e.preventDefault();keys[d]=false;};
  b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);
 });
-$('intro').classList.remove('hidden');
-if(!loadGame()){
- ctx.fillStyle='#78b15e';ctx.fillRect(0,0,W,H);drawMap(0,0);
-}
+$('intro').classList.add('hidden');
+$('titleOverlay').classList.remove('hidden');
+refreshTitleSlot();
+ctx.fillStyle='#78b15e';ctx.fillRect(0,0,W,H);drawMap(0,0);
+$('newBtn').focus();
 })();
 </script>
 </body>
