@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CITY DRIVE — Open City Driving</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10171a;color:#f1f5ee;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}.top{padding:15px 19px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.brand{font-size:clamp(20px,3vw,31px);font-weight:1000;letter-spacing:5px;text-shadow:0 3px 14px #000}.brand em{font-style:normal;color:#e5b95d}.readouts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.read{background:#071116d9;border:1px solid #9db5a733;border-radius:10px;padding:7px 11px;min-width:76px;backdrop-filter:blur(8px)}.read small{display:block;color:#a8b9b1;font-size:9px;font-weight:850;letter-spacing:1.2px}.read b{font-size:18px;font-variant-numeric:tabular-nums}#controller{position:fixed;right:19px;top:82px;padding:5px 8px;border:1px solid #9db5a733;border-radius:8px;background:#071116b9;color:#c5d5cd;font-size:10px;max-width:48vw;text-align:right}
+#hint{position:fixed;bottom:11px;left:50%;transform:translateX(-50%);background:#071116c9;border:1px solid #9db5a733;border-radius:9px;padding:7px 13px;color:#d9e3dd;font-size:11px;white-space:nowrap;backdrop-filter:blur(8px)}
+#map{position:fixed;right:18px;bottom:62px;width:144px;height:144px;background:#101b1bcc;border:1px solid #b7c8b055;border-radius:12px;backdrop-filter:blur(8px)}
+#mission{position:fixed;left:18px;top:85px;background:#071116c7;border:1px solid #9db5a733;border-radius:9px;padding:8px 11px;min-width:160px;font-size:11px;color:#dce7df}#mission b{display:block;font-size:13px;color:#f1d18a;margin-bottom:3px}
+#toast{position:fixed;top:22%;left:50%;transform:translate(-50%,-8px);padding:10px 20px;background:#071116dc;border:1px solid #e5c27b77;border-radius:12px;font-weight:900;letter-spacing:2px;opacity:0;pointer-events:none;transition:.25s}#toast.show{opacity:1;transform:translate(-50%,0)}
+.overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:linear-gradient(120deg,#061014e8,#071116aa)}.panel{width:min(580px,100%);max-height:92vh;overflow:auto;padding:28px;border-radius:18px;border:1px solid #96a99a66;background:linear-gradient(145deg,#1d2b2beF,#10191bf5);box-shadow:0 25px 100px #000b}.panel h1{font-size:clamp(38px,8vw,64px);line-height:1;margin:0 0 12px;letter-spacing:7px}.panel h1 em{font-style:normal;color:#e5b95d}.panel p{color:#c1ceca;line-height:1.55}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}.control{padding:9px 11px;border:1px solid #92a99b33;border-radius:9px;background:#08131599;font-size:11px;color:#d6e0d9}.control strong{display:block;color:#fff;font-size:12px;margin-bottom:3px}.btn{border:0;border-radius:10px;padding:13px 20px;background:#d7a94c;color:#17201b;font-size:15px;font-weight:950;letter-spacing:1px;cursor:pointer;margin:3px}.btn:hover{background:#f0c66d}.secondary{background:#354b4a;color:#eef6ee;font-size:12px;padding:10px 14px}#message{font-size:12px;color:#a8bcb4;min-height:18px;margin-top:8px}.hidden{display:none!important}
+#garageList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:15px 0}.upgrade{border:1px solid #829b8c55;border-radius:10px;background:#0b1718;color:#f1f5ee;padding:12px;text-align:left;cursor:pointer}.upgrade:hover{background:#203333}.upgrade b{display:block}.upgrade small{display:block;color:#a8b9b1;margin:4px 0}.upgrade span{color:#f0cb78;font-size:12px}
+@media(max-width:620px){.top{padding:8px}.readouts{gap:4px}.read{padding:5px 7px;min-width:57px}.read b{font-size:14px}#controller{top:73px;right:8px;font-size:9px}#mission{top:112px;left:8px;font-size:9px;padding:6px}#map{width:100px;height:100px;right:8px;bottom:48px}#hint{font-size:9px;white-space:normal;width:calc(100% - 16px);text-align:center;bottom:5px}.panel{padding:19px}.controls,#garageList{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="top">
+  <div class="brand">CITY <em>DRIVE</em></div>
+  <div class="readouts">
+   <div class="read"><small>SPEED</small><b id="speed">0</b><small>KM/H</small></div>
+   <div class="read"><small>GEAR</small><b id="gear">N</b></div>
+   <div class="read"><small>CAR CONDITION</small><b id="condition">100%</b></div>
+   <div class="read"><small>CASH</small><b id="cash">$0</b></div>
+   <div class="read"><small>TRIP</small><b id="distance">0.0 km</b></div>
+  </div>
+ </div>
+ <div id="controller">CONTROLLER: CHECKING…</div>
+ <div id="mission" class="hidden"><b id="missionTitle">DELIVERY RUN</b><span id="missionText">Find the next checkpoint.</span></div>
+ <canvas id="map" width="288" height="288"></canvas>
+ <div id="hint">W / ↑ accelerate · S / ↓ brake · A / D steer · SPACE handbrake · H horn · G garage</div>
+</div>
+<div id="toast"></div>
+<div class="overlay" id="menu"><div class="panel">
+ <h1>CITY <em>DRIVE</em></h1>
+ <p><strong>YOUR CITY. YOUR CAR. YOUR ROUTE.</strong> Cruise a big open city, weave through traffic, drift around corners and take on delivery runs.</p>
+ <div class="controls">
+  <div class="control"><strong>W / S or ↑ / ↓</strong>Accelerate · brake / reverse</div>
+  <div class="control"><strong>A / D or ← / →</strong>Steer left and right</div>
+  <div class="control"><strong>SPACE / SHIFT</strong>Handbrake and drift</div>
+  <div class="control"><strong>H / G</strong>Horn · open garage upgrades</div>
+  <div class="control"><strong>PS5 CONTROLLER</strong>Left stick steer · R2 accelerate · L2 brake · X handbrake</div>
+  <div class="control"><strong>MISSIONS</strong>Drive through the glowing checkpoints before time runs out</div>
+ </div>
+ <button class="btn" id="freeDrive">FREE DRIVE</button>
+ <button class="btn" id="delivery">DELIVERY RUN</button>
+ <div id="message">Connect your controller over Bluetooth, then press a button. Controller support uses the browser Gamepad API.</div>
+</div></div>
+<div class="overlay hidden" id="garage"><div class="panel">
+ <h1>THE <em>GARAGE</em></h1><p>Spend your driving cash on upgrades. Your car keeps its upgrades for this session.</p>
+ <div style="font-weight:900;margin:8px 0 0">BALANCE: <span id="garageCash" style="color:#f0cb78">$0</span></div>
+ <div id="garageList"></div>
+ <button class="btn" id="closeGarage">BACK TO DRIVING</button>
+</div></div>
+<div class="overlay hidden" id="pause"><div class="panel"><h1>PAUSED</h1><p>Take a breather. The city isn't going anywhere.</p><button class="btn" id="resume">RESUME</button><button class="btn secondary" id="backMenu">MAIN MENU</button></div></div>
+<div class="overlay hidden" id="result"><div class="panel"><h1 id="resultTitle">RUN <em>COMPLETE</em></h1><p id="resultText">Nice driving.</p><button class="btn" id="again">DRIVE AGAIN</button><button class="btn secondary" id="resultMenu">MAIN MENU</button></div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),mapCanvas=$('map'),mctx=mapCanvas.getContext('2d');
+let W=innerWidth,H=innerHeight,DPR=1,now=0,last=0,state='menu',keys={},mouseHorn=false;
+let car,traffic=[],particles=[],cash=0,distance=0,condition=100,upgrades={engine:0,handling:0,brakes:0};
+let mission={active:false,checkpoint:0,time:0,total:6},checkpoints=[],camera={x:0,y:0};
+let pad=null,padName='',padPrev={},padState={steer:0,throttle:0,brake:0,handbrake:false,horn:false};
+let audio=null,engineOsc=null,engineGain=null,lastCollision=0,lastCheckpoint=0,toastTimer=0;
+const BLOCK=700,ROAD=190,MAX_SPEED=440,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const colors=['#64736c','#6c7774','#7b6d61','#657b77','#82776b','#66716b'];
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*DPR);canvas.height=Math.floor(H*DPR);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);}
+addEventListener('resize',resize);resize();
+function beep(type){
+ try{
+  if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();}
+  if(audio.state==='suspended')audio.resume();
+  const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain();
+  const freq=type==='horn'?165:type==='crash'?72:type==='checkpoint'?780:type==='buy'?560:260;
+  o.type=type==='horn'?'square':type==='crash'?'sawtooth':'triangle';o.frequency.setValueAtTime(freq,t);
+  if(type==='checkpoint'||type==='buy')o.frequency.exponentialRampToValueAtTime(freq*1.5,t+.15);
+  g.gain.setValueAtTime(type==='horn'?.07:.045,t);g.gain.exponentialRampToValueAtTime(.001,t+(type==='crash'?.3:.18));
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+(type==='crash'?.31:.2));
+ }catch(e){}
+}
+function startEngineAudio(){
+ try{
+  if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();}
+  if(audio.state==='suspended')audio.resume();
+  if(engineOsc)return;
+  engineOsc=audio.createOscillator();engineGain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=45;engineGain.gain.value=.012;engineOsc.connect(engineGain);engineGain.connect(audio.destination);engineOsc.start();
+ }catch(e){}
+}
+function updateEngineAudio(){
+ if(!audio||!engineOsc||!car)return;
+ const speed=Math.abs(car.speed);
+ engineOsc.frequency.setTargetAtTime(42+speed*.22,audio.currentTime,.08);
+ engineGain.gain.setTargetAtTime(.008+Math.min(speed/900,.035),audio.currentTime,.1);
+}
+function toast(text){
+ const el=$('toast');el.textContent=text;el.classList.add('show');toastTimer=2.2;
+}
+function makeCheckpoints(){
+ checkpoints=[];
+ for(let i=0;i<mission.total;i++){
+  const route=[
+   [650,0],[1400,700],[700,1400],[-700,1400],[-1400,700],[-700,0]
+  ];
+  checkpoints.push({x:route[i][0],y:route[i][1]});
+ }
+}
+function makeCar(x=0,y=0,angle=0,color='#d9ad54',player=false){
+ return {x,y,angle,vx:0,vy:0,speed:0,color,player,width:34,length:58,damage:0};
+}
+function seeded(ix,iy,n){let v=Math.sin(ix*127.1+iy*311.7+n*74.7)*43758.5453;return v-Math.floor(v);}
+function buildCity(){
+ const buildings=[],trees=[];
+ for(let ix=-12;ix<=12;ix++)for(let iy=-12;iy<=12;iy++){
+  const left=ix*BLOCK+ROAD/2+36,top=iy*BLOCK+ROAD/2+36,usable=BLOCK-ROAD-72;
+  const count=seeded(ix,iy,1)>.56?2:1;
+  for(let n=0;n<count;n++){
+   const bw=145+seeded(ix,iy,n+2)*145, bh=145+seeded(ix,iy,n+5)*170;
+   const bx=left+90+seeded(ix,iy,n+8)*(usable-bw-180),by=top+65+seeded(ix,iy,n+11)*(usable-bh-130);
+   buildings.push({x:bx,y:by,w:bw,h:bh,c:colors[Math.floor(seeded(ix,iy,n+14)*colors.length)],roof:seeded(ix,iy,n+16)>.5?'#414c48':'#555c56'});
+  }
+  for(let t=0;t<3;t++){
+   const tx=left+seeded(ix,iy,t+31)*usable,ty=top+seeded(ix,iy,t+34)*usable;
+   trees.push({x:tx,y:ty,r:13+seeded(ix,iy,t+37)*7});
+  }
+ }
+ return{buildings,trees};
+}
+const city=buildCity();
+function initTraffic(){
+ traffic=[];
+ for(let i=0;i<34;i++){
+  const axis=Math.random()<.5?'h':'v',dir=Math.random()<.5?-1:1,road=Math.floor(rand(-5,6))*BLOCK,lane=dir>0?-36:36;
+  const x=axis==='h'?rand(-3300,3300):road+lane,y=axis==='h'?road+lane:rand(-3300,3300);
+  traffic.push({x,y,axis,dir,speed:rand(85,185),color:['#bb5d49','#4f7c83','#d0b46b','#d1d1c5','#6a697c','#4f5b52'][i%6],w:31,l:53,brake:0});
+ }
+}
+function roadAt(x,y){const dx=Math.abs(x-Math.round(x/BLOCK)*BLOCK),dy=Math.abs(y-Math.round(y/BLOCK)*BLOCK);return dx<ROAD/2||dy<ROAD/2;}
+function updateHud(){
+ $('speed').textContent=Math.round(Math.abs(car.speed)*.43);
+ $('gear').textContent=car.speed>4?'D':car.speed< -4?'R':'N';
+ $('condition').textContent=Math.max(0,Math.ceil(condition))+'%';
+ $('cash').textContent='$'+cash.toLocaleString();
+ $('distance').textContent=(distance/1000).toFixed(1)+' km';
+ if(mission.active){
+  $('mission').classList.remove('hidden');
+  $('missionText').textContent='Checkpoint '+(mission.checkpoint+1)+' / '+mission.total+' · '+Math.ceil(mission.time)+' sec';
+ }else $('mission').classList.add('hidden');
+}
+function reset(mode){
+ car=makeCar(0,0,0,'#e1b34f',true);traffic=[];particles=[];cash=0;distance=0;condition=100;upgrades={engine:0,handling:0,brakes:0};mission={active:mode==='delivery',checkpoint:0,time:100,total:6};makeCheckpoints();initTraffic();camera={x:0,y:0};
+ state='playing';$('menu').classList.add('hidden');$('result').classList.add('hidden');$('pause').classList.add('hidden');$('garage').classList.add('hidden');
+ if(mission.active){$('missionTitle').textContent='DELIVERY RUN';toast('DELIVERY RUN · FOLLOW THE CHECKPOINTS');}
+ else toast('FREE DRIVE · EXPLORE THE CITY');
+ startEngineAudio();updateHud();
+}
+function pollPad(){
+ let pads=[];try{pads=navigator.getGamepads?Array.from(navigator.getGamepads()||[]):[];}catch(e){}
+ pad=pads.find(g=>g&&g.connected)||null;
+ if(!pad){padName='';padState={steer:0,throttle:0,brake:0,handbrake:false,horn:false};$('controller').textContent='NO CONTROLLER · pair by Bluetooth, then press a button';return;}
+ padName=pad.id||'Gamepad';const a=pad.axes||[],b=pad.buttons||[],val=i=>b[i]?.value??(b[i]?.pressed?1:0),down=i=>!!(b[i]&&b[i].pressed),dead=v=>Math.abs(v)<.12?0:v;
+ const hand=down(0),horn=down(1),garage=down(3);
+ if(horn&&!padPrev.horn){beep('horn');}
+ if(garage&&!padPrev.garage&&state==='playing')openGarage();
+ padPrev={horn,garage};
+ padState={steer:dead(a[0]||0),throttle:val(7),brake:val(6),handbrake:hand,horn};
+ $('controller').textContent='CONNECTED · '+padName+' · '+a.length+' axes / '+b.length+' buttons';
+}
+addEventListener('gamepadconnected',e=>{$('controller').textContent='DETECTED · '+e.gamepad.id;});
+addEventListener('gamepaddisconnected',()=>{$('controller').textContent='CONTROLLER DISCONNECTED';pad=null;});
+function openGarage(){
+ if(state!=='playing')return;state='garage';$('garage').classList.remove('hidden');renderGarage();
+}
+function renderGarage(){
+ $('garageCash').textContent='$'+cash.toLocaleString();const root=$('garageList');root.innerHTML='';
+ const items=[
+  {id:'engine',name:'Engine tune',desc:'Higher top speed and stronger acceleration',cost:220},
+  {id:'handling',name:'Sport suspension',desc:'Sharper steering and less sliding',cost:180},
+  {id:'brakes',name:'Performance brakes',desc:'Stronger braking and reverse control',cost:150}
+ ];
+ for(const item of items){
+  const level=upgrades[item.id],btn=document.createElement('button');btn.className='upgrade';
+  btn.innerHTML='<b>'+item.name+' · Lv '+level+'</b><small>'+item.desc+'</small><span>$'+item.cost+'</span>';
+  btn.onclick=()=>{if(cash<item.cost){toast('NOT ENOUGH CASH');return;}cash-=item.cost;upgrades[item.id]++;beep('buy');renderGarage();updateHud();};
+  root.appendChild(btn);
+ }
+}
+function closeGarage(){state='playing';$('garage').classList.add('hidden');}
+function horn(){beep('horn');}
+function crash(x,y,impact){
+ if(now-lastCollision<650)return;
+ lastCollision=now;condition=Math.max(0,condition-impact);car.speed*=-.23;car.vx*=.38;car.vy*=.38;cash=Math.max(0,cash-Math.ceil(impact*.35));beep('crash');
+ for(let i=0;i<12;i++)particles.push({x,y,vx:rand(-170,170),vy:rand(-170,170),life:rand(.25,.55),max:.55,color:i%2?'#f0c66d':'#d9e0db'});
+ if(condition<=0){condition=0;finish('WRECKED','Your car took too much damage.');}
+}
+function finish(title,body){state='result';$('resultTitle').innerHTML=title+' <em>!</em>';$('resultText').textContent=body+' · Distance '+(distance/1000).toFixed(1)+' km · Cash $'+cash+'.';$('result').classList.remove('hidden');}
+function update(dt){
+ if(state!=='playing')return;
+ pollPad();
+ const keySteer=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ const steer=clamp(keySteer+(pad?padState.steer:0),-1,1);
+ let throttle=(keys.w||keys.arrowup?1:0)+(pad?padState.throttle:0);
+ let brake=(keys.s||keys.arrowdown?1:0)+(pad?padState.brake:0);
+ throttle=clamp(throttle,0,1);brake=clamp(brake,0,1);
+ const handbrake=!!(keys[' ']||keys.shift||(pad&&padState.handbrake));
+ const forwardX=Math.sin(car.angle),forwardY=-Math.cos(car.angle),rightX=Math.cos(car.angle),rightY=Math.sin(car.angle);
+ let forwardSpeed=car.vx*forwardX+car.vy*forwardY;
+ let lateralSpeed=car.vx*rightX+car.vy*rightY;
+ const maxSpeed=MAX_SPEED+upgrades.engine*38;
+ const accel=300+upgrades.engine*52;
+ if(throttle>0){
+  if(forwardSpeed< -8)forwardSpeed+=brake?0:560*dt;
+  else forwardSpeed+=accel*throttle*dt;
+ }
+ if(brake>0){
+  if(forwardSpeed>10)forwardSpeed-= (490+upgrades.brakes*95)*brake*dt;
+  else forwardSpeed-=180*brake*dt;
+ }
+ forwardSpeed=clamp(forwardSpeed,-155,maxSpeed);
+ const onRoad=roadAt(car.x,car.y);
+ forwardSpeed*=Math.exp(-(onRoad?.36:1.8)*dt);
+ const grip=handbrake?1.1:(onRoad?7.5+upgrades.handling*1.5:3.0+upgrades.handling);
+ lateralSpeed*=Math.exp(-grip*dt);
+ const speedRatio=clamp(Math.abs(forwardSpeed)/maxSpeed,0,1);
+ const steerRate=(.38+speedRatio*1.9)*(1+upgrades.handling*.1);
+ car.angle+=steer*steerRate*dt*(Math.abs(forwardSpeed)>4?Math.sign(forwardSpeed):.45);
+ car.vx=forwardX*forwardSpeed+rightX*lateralSpeed;
+ car.vy=forwardY*forwardSpeed+rightY*lateralSpeed;
+ car.x+=car.vx*dt;car.y+=car.vy*dt;
+ const targetCameraX=car.x,targetCameraY=car.y;
+ camera.x+=(targetCameraX-camera.x)*Math.min(1,dt*4.4);camera.y+=(targetCameraY-camera.y)*Math.min(1,dt*4.4);
+ distance+=Math.hypot(car.vx,car.vy)*dt;
+ if(handbrake&&Math.abs(forwardSpeed)>100&&Math.random()<.35)particles.push({x:car.x-rightX*18,y:car.y-rightY*18,vx:rand(-30,30),vy:rand(-30,30),life:.42,max:.42,color:'#d4d7cf'});
+ // Building collisions.
+ for(const b of city.buildings){
+  if(Math.abs(b.x+b.w/2-car.x)>b.w/2+34||Math.abs(b.y+b.h/2-car.y)>b.h/2+34)continue;
+  const cx=clamp(car.x,b.x,b.x+b.w),cy=clamp(car.y,b.y,b.y+b.h),dx=car.x-cx,dy=car.y-cy,d=Math.hypot(dx,dy);
+  if(d<26){const nx=d?dx/d:0,ny=d?dy/d:-1;car.x+=nx*(26-d);car.y+=ny*(26-d);crash(car.x,car.y,7+Math.abs(forwardSpeed)*.035);break;}
+ }
+ // Traffic.
+ for(const t of traffic){
+  if(t.axis==='h')t.x+=t.dir*t.speed*dt;else t.y+=t.dir*t.speed*dt;
+  if(Math.abs(t.x-car.x)>5000||Math.abs(t.y-car.y)>5000){const axis=Math.random()<.5?'h':'v',dir=Math.random()<.5?-1:1,road=Math.round((axis==='h'?car.y:car.x)/BLOCK)*BLOCK,lane=dir>0?-35:35;t.axis=axis;t.dir=dir;t.x=axis==='h'?car.x+rand(-1500,1500):road+lane;t.y=axis==='h'?road+lane:car.y+rand(-1500,1500);}
+  if(Math.abs(t.x-car.x)<42&&Math.abs(t.y-car.y)<48){const dx=car.x-t.x,dy=car.y-t.y,d=Math.hypot(dx,dy)||1;car.x+=dx/d*9;car.y+=dy/d*9;crash(car.x,car.y,13);t.x+=t.axis==='h'?t.dir*80:0;t.y+=t.axis==='v'?t.dir*80:0;}
+ }
+ if(mission.active){
+  mission.time-=dt;if(mission.time<=0){mission.time=0;finish('TIME UP','The delivery route was not completed in time.');}
+  const target=checkpoints[mission.checkpoint],d=Math.hypot(target.x-car.x,target.y-car.y);
+  if(d<85){
+   cash+=100+Math.ceil(Math.abs(car.speed)*.2);mission.checkpoint++;mission.time+=18;beep('checkpoint');toast('CHECKPOINT CLEARED · +$100');
+   if(mission.checkpoint>=mission.total){cash+=300;finish('DELIVERY COMPLETE','You cleared every checkpoint and earned a $300 bonus.');}
+  }
+ }
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt;}particles=particles.filter(p=>p.life>0);
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
+ if(keys.h&&now-lastCollision>250)horn();
+ updateHud();updateEngineAudio();
+}
+function drawCar(x,y,angle,color,playerCar=false,scale=1){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale);
+ ctx.fillStyle='#080d0dcc';ctx.beginPath();ctx.roundRect(-20,-28,43,66,9);ctx.fill();
+ ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(-17,-29,34,58,7);ctx.fill();
+ ctx.fillStyle=playerCar?'#d7e2dc':'#222c30';ctx.beginPath();ctx.roundRect(-13,-17,26,22,4);ctx.fill();
+ ctx.fillStyle='#81989a';ctx.beginPath();ctx.roundRect(-12,-15,24,17,3);ctx.fill();
+ ctx.fillStyle='#273239';ctx.fillRect(-13,10,26,9);
+ ctx.fillStyle='#f6e5ad';ctx.fillRect(-13,-28,8,4);ctx.fillRect(5,-28,8,4);
+ ctx.fillStyle='#df594b';ctx.fillRect(-13,25,8,4);ctx.fillRect(5,25,8,4);
+ ctx.fillStyle='#101719';ctx.fillRect(-20,-18,4,13);ctx.fillRect(16,-18,4,13);ctx.fillRect(-20,11,4,13);ctx.fillRect(16,11,4,13);
+ if(playerCar){ctx.fillStyle='#e7c56e';ctx.beginPath();ctx.moveTo(0,-37);ctx.lineTo(-5,-28);ctx.lineTo(5,-28);ctx.fill();}
+ ctx.restore();
+}
+function drawCity(){
+ ctx.fillStyle='#52644f';ctx.fillRect(-6000,-6000,12000,12000);
+ // Streets and sidewalks on a repeating urban grid.
+ const left=camera.x-W/2-ROAD, right=camera.x+W/2+ROAD, top=camera.y-H/2-ROAD, bottom=camera.y+H/2+ROAD;
+ const minX=Math.floor(left/BLOCK)-1,maxX=Math.ceil(right/BLOCK)+1,minY=Math.floor(top/BLOCK)-1,maxY=Math.ceil(bottom/BLOCK)+1;
+ for(let ix=minX;ix<=maxX;ix++){
+  const x=ix*BLOCK;ctx.fillStyle='#9a9a88';ctx.fillRect(x-ROAD/2-9,top,ROAD+18,bottom-top);
+  ctx.fillStyle='#323a3e';ctx.fillRect(x-ROAD/2,top,ROAD,bottom-top);
+  ctx.strokeStyle='#d5c9a0';ctx.lineWidth=3;ctx.setLineDash([25,24]);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#f0e2b9';ctx.fillRect(x-ROAD/2+9,top,3,bottom-top);ctx.fillRect(x+ROAD/2-12,top,3,bottom-top);
+ }
+ for(let iy=minY;iy<=maxY;iy++){
+  const y=iy*BLOCK;ctx.fillStyle='#9a9a88';ctx.fillRect(left,y-ROAD/2-9,right-left,ROAD+18);ctx.fillStyle='#323a3e';ctx.fillRect(left,y-ROAD/2,right-left,ROAD);
+  ctx.strokeStyle='#d5c9a0';ctx.lineWidth=3;ctx.setLineDash([25,24]);ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#f0e2b9';ctx.fillRect(left,y-ROAD/2+9,right-left,3);ctx.fillRect(left,y+ROAD/2-12,right-left,3);
+ }
+ // Buildings and trees.
+ for(const b of city.buildings){
+  if(b.x>right||b.x+b.w<left||b.y>bottom||b.y+b.h<top)continue;
+  ctx.fillStyle='#18221d99';ctx.fillRect(b.x+9,b.y+11,b.w,b.h);
+  ctx.fillStyle=b.c;ctx.fillRect(b.x,b.y,b.w,b.h);
+  ctx.fillStyle=b.roof;ctx.fillRect(b.x+7,b.y+7,b.w-14,b.h-14);
+  ctx.fillStyle='#9ba99c';ctx.globalAlpha=.55;
+  for(let wx=b.x+20;wx<b.x+b.w-15;wx+=38){ctx.fillRect(wx,b.y+13,17,9);ctx.fillRect(wx,b.y+b.h-23,17,9);}
+  ctx.globalAlpha=1;
+  ctx.fillStyle='#303c3a';ctx.fillRect(b.x+b.w*.42,b.y+b.h-19,b.w*.16,19);
+ }
+ for(const t of city.trees){
+  if(t.x<left||t.x>right||t.y<top||t.y>bottom)continue;
+  ctx.fillStyle='#5b4632';ctx.fillRect(t.x-3,t.y-4,6,14);ctx.fillStyle='#294a36';ctx.beginPath();ctx.arc(t.x,t.y-8,t.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#587953';ctx.lineWidth=2;ctx.stroke();
+ }
+}
+function drawCheckpoint(){
+ if(!mission.active||mission.checkpoint>=checkpoints.length)return;
+ const cp=checkpoints[mission.checkpoint],x=cp.x-camera.x+W/2,y=cp.y-camera.y+H/2,d=Math.hypot(cp.x-car.x,cp.y-car.y);
+ ctx.save();ctx.strokeStyle='#f8d36e';ctx.lineWidth=7;ctx.shadowColor='#f8cf56';ctx.shadowBlur=22;
+ if(x>40&&x<W-40&&y>40&&y<H-40){ctx.beginPath();ctx.arc(x,y,42+Math.sin(now*.006)*5,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe9a8';ctx.font='bold 14px system-ui';ctx.textAlign='center';ctx.fillText(Math.round(d)+' m',x,y-58);}
+ else{const cx=clamp(x,50,W-50),cy=clamp(y,115,H-70),a=Math.atan2(y-H/2,x-W/2);ctx.translate(cx,cy);ctx.rotate(a);ctx.fillStyle='#ffdc7e';ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-12,-12);ctx.lineTo(-8,0);ctx.lineTo(-12,12);ctx.closePath();ctx.fill();}
+ ctx.restore();
+}
+function drawMap(){
+ const w=288,h=288;mctx.clearRect(0,0,w,h);mctx.fillStyle='#17211d';mctx.fillRect(0,0,w,h);mctx.save();mctx.translate(w/2-car.x/55,h/2-car.y/55);
+ mctx.fillStyle='#404a4c';for(let i=-12;i<=12;i++){mctx.fillRect(i*BLOCK/55-ROAD/110,-800,ROAD/55,1600);mctx.fillRect(-800,i*BLOCK/55-ROAD/110,1600,ROAD/55);}
+ if(mission.active&&mission.checkpoint<checkpoints.length){const cp=checkpoints[mission.checkpoint];mctx.fillStyle='#f6d16e';mctx.beginPath();mctx.arc(cp.x/55,cp.y/55,5,0,Math.PI*2);mctx.fill();}
+ for(const t of traffic){mctx.fillStyle='#d86b55';mctx.fillRect(t.x/55-2,t.y/55-2,4,4);}
+ mctx.fillStyle='#ffe08a';mctx.beginPath();mctx.arc(0,0,5,0,Math.PI*2);mctx.fill();mctx.restore();
+}
+function draw(){
+ const sx=W/2-camera.x,sy=H/2-camera.y;ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(sx,sy);
+ drawCity();
+ if(mission.active)drawCheckpoint();
+ for(const t of traffic)drawCar(t.x,t.y,t.axis==='h'?(t.dir>0?Math.PI/2:-Math.PI/2):(t.dir>0?0:Math.PI),t.color,false,.82);
+ for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,rand(2,5),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
+ drawCar(car.x,car.y,car.angle,car.color,true,1);
+ // Brake lights and speed streaks add a sense of motion.
+ if(Math.abs(car.speed)>280){ctx.strokeStyle='#e8e4d7';ctx.globalAlpha=.18;ctx.lineWidth=2;for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(car.x+Math.cos(a)*30,car.y+Math.sin(a)*30);ctx.lineTo(car.x+Math.cos(a)*rand(65,110),car.y+Math.sin(a)*rand(65,110));ctx.stroke();}ctx.globalAlpha=1;}
+ ctx.restore();drawMap();
+}
+function loop(t){
+ now=t;const dt=Math.min(.04,(t-(last||t))/1000);last=t;
+ if(state==='playing')update(dt);
+ draw();requestAnimationFrame(loop);
+}
+function startGame(mode){reset(mode);}
+function openPause(){if(state!=='playing')return;state='paused';$('pause').classList.remove('hidden');}
+addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();keys[k]=true;
+ if([' ','arrowleft','arrowright','arrowup','arrowdown'].includes(k))e.preventDefault();
+ if(k==='h'&&!e.repeat)horn();
+ if(k==='g'&&!e.repeat)openGarage();
+ if(k==='escape'&&!e.repeat)openPause();
+});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+$('freeDrive').onclick=()=>startGame('free');
+$('delivery').onclick=()=>startGame('delivery');
+$('closeGarage').onclick=closeGarage;
+$('resume').onclick=()=>{state='playing';$('pause').classList.add('hidden');};
+$('backMenu').onclick=()=>{state='menu';$('pause').classList.add('hidden');$('menu').classList.remove('hidden');};
+$('again').onclick=()=>startGame(mission.active?'delivery':'free');
+$('resultMenu').onclick=()=>{state='menu';$('result').classList.add('hidden');$('menu').classList.remove('hidden');};
+$('testPad').onclick=()=>{pollPad();msg(pad?'Controller found: '+padName+'. Left stick steers, R2 accelerates, L2 brakes, X handbrakes.':'No controller detected. Pair it in Mac System Settings → Bluetooth, press a button and test again.');};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
