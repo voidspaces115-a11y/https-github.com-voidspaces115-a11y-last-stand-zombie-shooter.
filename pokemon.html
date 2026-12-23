@@ -279,11 +279,11 @@ const storyNPCs=[
  {id:'league',x:54*TILE,y:35*TILE,name:'League Steward',color:'#b89b58'},
  {id:'elite1',x:49.5*TILE,y:34*TILE,name:'Elite Bram',color:'#9b784b'},
  {id:'elite2',x:55*TILE,y:28*TILE,name:'Elite Nyra',color:'#8971a8'},
- {id:'champion',x:53*TILE,y:26*TILE,name:'Champion Selene',color:'#a9a9c8'}
+ {id:'champion',x:54*TILE,y:29*TILE,name:'Champion Selene',color:'#a9a9c8'}
 ];
 const trees=[[1,1],[2,1],[1,2],[13,1],[14,1],[27,1],[28,1],[28,2],[1,16],[2,16],[3,16],[28,16],[28,15],[11,2],[12,2],[23,2],[24,2],[25,2],[5,15],[6,15]];
 for(let x=16;x<27;x+=2){trees.push([x,5],[x,17]);}
-for(let y=16;y<24;y+=2){trees.push([19,y],[39,y]);}
+for(let y=16;y<24;y+=2){trees.push([19,y]);}
 for(let x=5;x<18;x+=3){trees.push([x,24],[x,37]);}
 const townNames=[{name:'GREENLEAF TOWN',x:5*TILE,y:3.1*TILE},{name:'MIRRORWAKE',x:30*TILE,y:2.2*TILE},{name:'CINDERFALL',x:45*TILE,y:15*TILE},{name:'HOLLOWVEIL',x:23*TILE,y:25*TILE},{name:'TIDEGLASS HARBOUR',x:3*TILE,y:26*TILE},{name:'CROWNSPIRE LEAGUE',x:46*TILE,y:29*TILE}];
 function say(msg,ms=2600){toastMessage=msg;toastUntil=performance.now()+ms;$('toast').textContent=msg;}
@@ -391,7 +391,7 @@ function terrain(x,y){
  if(townBuildings.some(b=>inRect(x,y,b.x,b.y,b.x+b.w-1,b.y+b.h-1)))return 'building';
  if(trees.some(t=>t[0]===x&&t[1]===y))return 'tree';
  // Mirrorwake Lake and its rocky rim
- const lake=((x-34)/5.5)**2+((y-7.5)/4.2)**2;
+ const lake=((x-34)/3.8)**2+((y-7.5)/3.8)**2;
  if(lake<.84)return 'water';
  if(lake<1.12)return 'shore';
  // Sea, bays and the Sunken Shrine waters
