@@ -243,7 +243,8 @@ let keys={},last=0,toastUntil=0,toastMessage='',encounterCooldown=1,grassStep=0;
 let team=[],balls=12,potions=4,trainerBeaten=false,activeIndex=0;
 let badges=[],storyFlags={},storyStep=0,leagueStage=0;
 let battle=null,menuMode='',paused=false,soundOn=true,audio=null,worldTime=0;
-let storyLines=[],storyIndex=0,storyDone=null,controllerIndex=0,padConnected=false,padPrev=[],padLoopStarted=false;
+let storyLines=[],storyIndex=0,storyDone=null,controllerIndex=0,padConnected=false,padPrev=[],padLoopStarted=false,padNavTimer=0;
+const padMove={up:false,down:false,left:false,right:false};
 const townBuildings=[
  {x:3,y:4,w:4,h:4,title:'POKEMON',sub:'CENTRE',roof:'#cde0d1',town:'Greenleaf'},
  {x:8,y:4,w:3,h:4,title:'PROFESSOR',sub:'LAB',roof:'#e5c78b',town:'Greenleaf'},
@@ -503,10 +504,10 @@ function loop(now){
  const dt=Math.min(.04,(now-last)/1000||0);last=now;worldTime+=dt;
  if(!battle&&!menuMode&&!paused){
   let dx=0,dy=0;
-  if(keys.left||keys.a){dx-=1;player.dir='left';}
-  if(keys.right||keys.d){dx+=1;player.dir='right';}
-  if(keys.up||keys.w){dy-=1;player.dir='up';}
-  if(keys.down||keys.s){dy+=1;player.dir='down';}
+  if(keys.left||keys.a||padMove.left){dx-=1;player.dir='left';}
+  if(keys.right||keys.d||padMove.right){dx+=1;player.dir='right';}
+  if(keys.up||keys.w||padMove.up){dy-=1;player.dir='up';}
+  if(keys.down||keys.s||padMove.down){dy+=1;player.dir='down';}
   if(dx||dy){const len=Math.hypot(dx,dy);dx=dx/len*105*dt;dy=dy/len*105*dt;
    if(!collides(player.x+dx,player.y))player.x+=dx;
    if(!collides(player.x,player.y+dy))player.y+=dy;
@@ -958,6 +959,96 @@ function interact(){
  say('Nothing here to interact with. Explore the routes, tall grass and nearby buildings.');
 }
 
+function controllerContext(){
+ if(!$('titleOverlay').classList.contains('hidden'))return 'title';
+ if(!$('intro').classList.contains('hidden'))return 'intro';
+ if(!$('storyOverlay').classList.contains('hidden'))return 'story';
+ if(!$('pauseOverlay').classList.contains('hidden'))return 'pause';
+ if(!$('menuOverlay').classList.contains('hidden'))return 'menu';
+ if(!$('battleOverlay').classList.contains('hidden'))return 'battle';
+ return 'world';
+}
+function controllerTargets(context){
+ let targets=[];
+ if(context==='title')targets=[$('loadBtn'),$('newBtn')];
+ else if(context==='intro')targets=Array.from(document.querySelectorAll('[data-starter]'));
+ else if(context==='story')targets=[$('storyNext')];
+ else if(context==='pause')targets=[$('resumeBtn'),$('saveBtn'),$('titleBtn')];
+ else if(context==='menu')targets=[...$('menuList').querySelectorAll('button'),$('closeMenu')];
+ else if(context==='battle')targets=Array.from($('battleActions').querySelectorAll('button'));
+ return targets.filter(b=>b&&!b.disabled);
+}
+function padMoveFocus(delta){
+ const targets=controllerTargets(controllerContext());if(!targets.length)return;
+ let index=targets.indexOf(document.activeElement);
+ if(index<0)index=0;else index=(index+delta+targets.length)%targets.length;
+ targets[index].focus();
+}
+function padActivate(){
+ const context=controllerContext(),targets=controllerTargets(context);
+ if(targets.length){
+  if(!targets.includes(document.activeElement))targets[0].focus();
+  document.activeElement?.click?.();return;
+ }
+ if(context==='world')interact();
+}
+function padBack(){
+ const context=controllerContext();
+ if(context==='story'){storyAdvance();return;}
+ if(context==='pause'){closePause();return;}
+ if(context==='menu'){$('menuOverlay').classList.add('hidden');menuMode='';return;}
+ if(context==='intro'){$('intro').classList.add('hidden');$('titleOverlay').classList.remove('hidden');refreshTitleSlot();$('newBtn').focus();return;}
+ if(context==='battle'){
+  if(!battle?.isTrainer)runAway();else say('You cannot run from a Gym, League or Team Eclipse challenge.');return;
+ }
+ if(context==='world')openPause();
+}
+function controllerLoop(){
+ let pad=null;
+ try{
+  const pads=navigator.getGamepads?navigator.getGamepads():[];
+  for(let i=0;i<pads.length;i++){if(pads[i]&&pads[i].connected){pad=pads[i];controllerIndex=i;break;}}
+ }catch(e){}
+ padConnected=!!pad;
+ $('padStatus').textContent=padConnected?'PS5 CONTROLLER CONNECTED':'CONNECT CONTROLLER';
+ if(!pad){
+  padMove.up=padMove.down=padMove.left=padMove.right=false;
+  padPrev=[];requestAnimationFrame(controllerLoop);return;
+ }
+ const buttonPressed=i=>!!(pad.buttons[i]&&(pad.buttons[i].pressed||pad.buttons[i].value>.55));
+ const justPressed=i=>buttonPressed(i)&&!padPrev[i];
+ const x=pad.axes?.[0]||0,y=pad.axes?.[1]||0;
+ const dUp=buttonPressed(12),dDown=buttonPressed(13),dLeft=buttonPressed(14),dRight=buttonPressed(15);
+ const context=controllerContext(),ui=context!=='world';
+ if(!ui&&!battle&&!paused){
+  padMove.left=x<-.28||dLeft;padMove.right=x>.28||dRight;
+  padMove.up=y<-.28||dUp;padMove.down=y>.28||dDown;
+ }else{
+  padMove.up=padMove.down=padMove.left=padMove.right=false;
+ }
+ padNavTimer=Math.max(0,padNavTimer-.016);
+ if(ui&&padNavTimer<=0){
+  if(dUp||y<-.55){padMoveFocus(-1);padNavTimer=.19;}
+  else if(dDown||y>.55){padMoveFocus(1);padNavTimer=.19;}
+  else if(dLeft||x<-.65){padMoveFocus(-1);padNavTimer=.19;}
+  else if(dRight||x>.65){padMoveFocus(1);padNavTimer=.19;}
+ }
+ if(justPressed(0))padActivate();              // X / Cross: confirm or interact
+ if(justPressed(1))padBack();                  // Circle: back, run or pause
+ if(justPressed(2)){                           // Square: bag
+  if(context==='battle')battleBag();else if(context==='world')openBag();
+ }
+ if(justPressed(3)){                           // Triangle: party
+  if(context==='battle')openParty(true);else if(context==='world')openParty(false);
+ }
+ if(justPressed(9)){                           // Options: pause / resume
+  if(context==='world')openPause();else if(context==='pause')closePause();
+ }
+ if(justPressed(4)&&context==='world')openQuest();
+ if(justPressed(5)&&context==='world')openParty(false);
+ padPrev=Array.from({length:pad.buttons.length},(_,i)=>buttonPressed(i));
+ requestAnimationFrame(controllerLoop);
+}
 window.addEventListener('keydown',e=>{
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
@@ -1003,6 +1094,7 @@ $('titleOverlay').classList.remove('hidden');
 refreshTitleSlot();
 ctx.fillStyle='#78b15e';ctx.fillRect(0,0,W,H);drawMap(0,0);
 $('newBtn').focus();
+requestAnimationFrame(controllerLoop);
 })();
 </script>
 </body>
