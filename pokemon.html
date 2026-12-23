@@ -26,6 +26,20 @@ button{font:inherit;cursor:pointer}
 .hudvalue{font-size:17px;font-weight:950;margin-top:2px}
 .gameframe{position:relative;background:#1a2a20;padding:10px;border:1px solid #536b55;border-radius:19px;box-shadow:0 22px 65px #0008}
 canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;border-radius:11px;background:#7ab15f;outline:1px solid #7d9b70}
+.pad-status{font-size:9px;font-weight:900;letter-spacing:1px;color:#c7d7c1;padding:7px 9px;border:1px solid #536a56;border-radius:9px;background:#17251c}
+.hud{grid-template-columns:repeat(4,1fr)}
+.starter-art{display:block;width:112px;height:112px;margin:0 auto 6px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:560px 112px;image-rendering:pixelated}
+.art-0{background-position:0 0}.art-1{background-position:-112px 0}.art-2{background-position:-224px 0}.art-3{background-position:-336px 0}.art-4{background-position:-448px 0}
+.starter{min-height:170px}.starter strong{font-size:15px}
+.controller-hint{margin:12px 0 0!important;font-size:10px!important}
+.sprite{width:128px;height:128px;margin:auto;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:640px 128px;image-rendering:pixelated}
+.sprite.art-0{background-position:0 0}.sprite.art-1{background-position:-128px 0}.sprite.art-2{background-position:-256px 0}.sprite.art-3{background-position:-384px 0}.sprite.art-4{background-position:-512px 0}
+.story-dialog{border-color:#b09a58;background:linear-gradient(145deg,#2c4433,#1b2a21)}
+.story-kicker{font-size:10px;color:#ffda78;letter-spacing:2px;font-weight:1000;text-align:center;margin-bottom:8px}
+.story-dialog p{min-height:76px;font-size:14px;color:#e3eddd}
+.monster-emoji{height:130px;display:grid;place-items:center}
+.monster-emoji .sprite{max-width:100%;height:128px}
+@media(max-width:620px){.hud{grid-template-columns:repeat(4,1fr)}.starter-art{width:78px;height:78px;background-size:390px 78px}.art-1{background-position:-78px 0}.art-2{background-position:-156px 0}.art-3{background-position:-234px 0}.art-4{background-position:-312px 0}.starter{min-height:135px}.pad-status{font-size:8px}.monster-emoji{height:100px}.sprite{width:100px;height:100px;background-size:500px 100px}.sprite.art-1{background-position:-100px 0}.sprite.art-2{background-position:-200px 0}.sprite.art-3{background-position:-300px 0}.sprite.art-4{background-position:-400px 0}}
 #toast{position:absolute;left:22px;right:22px;bottom:20px;z-index:4;min-height:43px;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 13px;border-radius:10px;background:#101b16eF;border:1px solid #72896f;color:#fff4d1;font-size:13px;font-weight:750;box-shadow:0 5px 16px #0006;pointer-events:none}
 .help{margin:12px 4px 0;color:#aabdac;font-size:11px;line-height:1.6;text-align:center}
 .help b{color:#eaf3e5}
@@ -80,15 +94,18 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
 <header>
   <div class="brand"><div class="brand-icon">◉</div><div><h1>POCKET <span>QUEST</span></h1><div class="tag">A LITTLE POKÉMON ADVENTURE</div></div></div>
   <div class="actions">
+    <button class="small" id="questBtn">QUEST</button>
     <button class="small" id="partyBtn">POKÉMON</button>
     <button class="small" id="bagBtn">BAG</button>
     <button class="small" id="soundBtn">SOUND: ON</button>
+    <span id="padStatus" class="pad-status">CONTROLLER: SEARCHING</span>
   </div>
 </header>
 <section class="hud">
   <div class="hudbox"><div class="hudlabel">TRAINER</div><div class="hudvalue" id="trainerName">NEW TRAINER</div></div>
   <div class="hudbox"><div class="hudlabel">PARTY</div><div class="hudvalue" id="partyCount">0 / 6</div></div>
   <div class="hudbox"><div class="hudlabel">POKÉ BALLS</div><div class="hudvalue" id="ballCount">8</div></div>
+  <div class="hudbox"><div class="hudlabel">BADGES</div><div class="hudvalue" id="badgeCount">0 / 4</div></div>
 </section>
 <main class="gameframe">
   <canvas id="world" width="960" height="576" aria-label="Top-down Pokémon adventure game"></canvas>
@@ -100,13 +117,14 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
   <div id="toast">Choose your first Pokémon to begin your adventure!</div>
   <div class="overlay" id="intro">
     <div class="dialog">
-      <h2>CHOOSE YOUR FIRST POKÉMON</h2>
-      <p>Your adventure starts in Greenleaf Town. Pick a partner, explore the route and catch Pokémon to build your team.</p>
+      <h2>WELCOME TO <span style="color:#ffda78">POCKET QUEST</span></h2>
+      <p>Six remarkable places, four Gym Badges and a legendary mystery await. Choose your first Fakemon partner.</p>
       <div class="starters">
-        <button class="starter" data-starter="Bulbasaur"><span class="emoji">🌱</span><strong>Bulbasaur</strong><small>GRASS / POISON</small></button>
-        <button class="starter" data-starter="Charmander"><span class="emoji">🔥</span><strong>Charmander</strong><small>FIRE</small></button>
-        <button class="starter" data-starter="Squirtle"><span class="emoji">💧</span><strong>Squirtle</strong><small>WATER</small></button>
+        <button class="starter" data-starter="Leafnix"><span class="starter-art art-0"></span><strong>Leafnix</strong><small>GRASS</small></button>
+        <button class="starter" data-starter="Flamora"><span class="starter-art art-1"></span><strong>Flamora</strong><small>FIRE</small></button>
+        <button class="starter" data-starter="Aquarion"><span class="starter-art art-2"></span><strong>Aquarion</strong><small>WATER</small></button>
       </div>
+      <p class="controller-hint">Controller: D-pad / left stick to choose · X to confirm</p>
     </div>
   </div>
   <div class="overlay hidden" id="battleOverlay">
@@ -115,17 +133,18 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
       <div class="battlefield">
         <div class="monster-card">
           <div class="monster-name" id="foeName">Pidgey Lv. 3</div><div class="monster-meta" id="foeMeta">WILD</div>
-          <div class="monster-emoji" id="foeEmoji">🐦</div><div class="monster-meta" id="foeHpText">HP 12 / 12</div><div class="hpbar"><div class="hpfill" id="foeHp"></div></div>
+          <div class="monster-emoji" id="foeEmoji"><div class="sprite" id="foeSprite"></div></div><div class="monster-meta" id="foeHpText">HP 12 / 12</div><div class="hpbar"><div class="hpfill" id="foeHp"></div></div>
         </div>
         <div class="monster-card foe">
           <div class="monster-name" id="youName">Bulbasaur Lv. 5</div><div class="monster-meta">YOUR POKÉMON</div>
-          <div class="monster-emoji" id="youEmoji">🌱</div><div class="monster-meta" id="youHpText">HP 20 / 20</div><div class="hpbar"><div class="hpfill" id="youHp"></div></div>
+          <div class="monster-emoji" id="youEmoji"><div class="sprite" id="youSprite"></div></div><div class="monster-meta" id="youHpText">HP 20 / 20</div><div class="hpbar"><div class="hpfill" id="youHp"></div></div>
         </div>
       </div>
       <div class="battle-message" id="battleMessage">A wild Pokémon appeared!</div>
       <div class="battle-actions" id="battleActions"></div>
     </div>
   </div>
+  <div class="overlay hidden" id="storyOverlay"><div class="dialog story-dialog"><div class="story-kicker" id="storyKicker">THE CHRONICLES OF ZARBIT</div><h2 id="storyHeading">A strange light</h2><p id="storyText"></p><div style="text-align:center"><button class="primary" id="storyNext">CONTINUE · X</button></div></div></div>
   <div class="overlay hidden" id="menuOverlay"><div class="menu-dialog"><h2 id="menuTitle">POKÉMON</h2><div class="menu-list" id="menuList"></div><div class="close-row"><button class="primary" id="closeMenu">CLOSE</button></div></div></div>
   <div class="overlay hidden" id="resultOverlay"><div class="dialog"><h2 id="resultTitle">NICE WORK!</h2><p id="resultText">You did it.</p><div style="text-align:center"><button class="primary" id="resultBtn">BACK TO THE ROUTE</button></div></div></div>
 </main>
@@ -136,7 +155,7 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('world'),ctx=canvas.getContext('2d');
-const TILE=32,MAP_W=30,MAP_H=18,W=canvas.width,H=canvas.height;
+const TILE=32,MAP_W=60,MAP_H=40,W=canvas.width,H=canvas.height;
 const species={
  Bulbasaur:{emoji:'🌱',types:['grass','poison'],hp:22,attack:8,defense:9,moves:[['Vine Whip','grass',45],['Tackle','normal',40],['Poison Powder','poison',25]]},
  Charmander:{emoji:'🔥',types:['fire'],hp:20,attack:10,defense:7,moves:[['Ember','fire',40],['Scratch','normal',40],['Quick Attack','normal',40]]},
