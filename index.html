@@ -127,7 +127,8 @@ const materials={
  glass:mat(0x263e48,.35,.25),window:mat(0x9b9b76,.4,.1),
  metal:mat(0x27343a,.4,.65),yellow:mat(0xe5b94c),
  player:mat(0x25c79a),skin:mat(0xd2a47d),dark:mat(0x182126),
- zombie:mat(0x95bd62),zombieDark:mat(0x506f42),red:mat(0xa84639),
+ zombie:mat(0xa6ad87),zombieDark:mat(0x46523c),red:mat(0x852d2b),
+ corpseCloth:mat(0x46513d),bone:mat(0xc9c5a5),wound:mat(0x6e2928),eye:mat(0xff4928,.28,.05),
  white:mat(0xe9e9d8),wood:mat(0x65503a),blue:mat(0x334f60)
 };
 
@@ -149,43 +150,65 @@ function limb(parent,a,b,radius,material){
 
 function makeHumanoid(isZombie=false){
  const group=new THREE.Group();
- const skin=isZombie?materials.zombie:materials.skin;
- const shirt=isZombie?materials.zombieDark:materials.player;
- const trousers=isZombie?materials.dark:materials.blue;
- // Torso, neck and head.
+ const skin=materials.skin,shirt=materials.player,trousers=materials.blue;
  const torso=addCylinder(group,0,1.12,0,.24,.31,.72,shirt,9);
  torso.rotation.z=-.04;
  addCylinder(group,0,1.57,0,.09,.09,.16,skin,8);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);
  head.position.set(0,1.83,0);head.castShadow=true;group.add(head);
- // Face points toward local +Z.
  addBox(group,-.075,1.86,.19,.045,.045,.035,materials.dark,false,false);
  addBox(group,.075,1.86,.19,.045,.045,.035,materials.dark,false,false);
- // Arms angle down toward the weapon/grab pose.
  limb(group,[-.27,1.38,0],[-.43,.93,.13],.085,shirt);
  limb(group,[.27,1.38,0],[.4,1.06,.33],.085,shirt);
  limb(group,[-.43,.93,.13],[-.33,.75,.22],.065,skin);
  limb(group,[.4,1.06,.33],[.27,1.03,.54],.065,skin);
- // Legs.
  limb(group,[-.13,.77,0],[-.16,.39,.02],.105,trousers);
  limb(group,[.13,.77,0],[.17,.39,.02],.105,trousers);
  addBox(group,-.16,.13,.11,.22,.16,.38,materials.dark);
  addBox(group,.17,.13,.11,.22,.16,.38,materials.dark);
- if(!isZombie){
-  // Chunky machine gun held in both hands.
-  const gun=new THREE.Group();
-  addBox(gun,.24,1.07,.62,.17,.16,.72,materials.metal);
-  addCylinder(gun,.24,1.08,1.02,.045,.045,.48,materials.dark,10).rotation.x=Math.PI/2;
-  addBox(gun,.24,.86,.61,.13,.28,.18,materials.dark);
-  addBox(gun,.24,1.2,.36,.19,.06,.24,materials.yellow);
-  group.add(gun);
- }else{
-  // Slightly hunched silhouette and ragged red details.
-  addBox(group,0,1.38,-.2,.28,.09,.06,materials.red);
- }
+ const gun=new THREE.Group();
+ addBox(gun,.24,1.07,.62,.17,.16,.72,materials.metal);
+ addCylinder(gun,.24,1.08,1.02,.045,.045,.48,materials.dark,10).rotation.x=Math.PI/2;
+ addBox(gun,.24,.86,.61,.13,.28,.18,materials.dark);
+ addBox(gun,.24,1.2,.36,.19,.06,.24,materials.yellow);
+ group.add(gun);
  return group;
 }
-
+function makeZombie(){
+ const group=new THREE.Group();
+ const pale=materials.zombie,cloth=materials.corpseCloth,bone=materials.bone;
+ const torso=addCylinder(group,0,1.09,.045,.27,.34,.78,cloth,8);
+ torso.rotation.x=.2;torso.rotation.z=-.13;
+ const neck=addCylinder(group,0,1.53,.1,.09,.105,.2,pale,7);neck.rotation.x=.22;
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.235,12,10),pale);
+ head.position.set(-.035,1.79,.16);head.rotation.z=-.18;head.rotation.x=.16;head.castShadow=true;group.add(head);
+ addBox(group,-.115,1.84,.365,.075,.075,.035,materials.dark,false,false);
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),materials.eye);
+ eye.position.set(.085,1.85,.37);group.add(eye);
+ addBox(group,.015,1.67,.365,.19,.095,.045,materials.wound,false,false);
+ addBox(group,-.02,1.625,.394,.11,.022,.018,bone,false,false);
+ addBox(group,-.17,1.31,.24,.16,.36,.055,materials.wound);
+ addBox(group,.19,1.18,.245,.14,.27,.055,materials.red);
+ for(let r=0;r<3;r++)addBox(group,-.015,1.27-r*.105,.265,.29,.025,.025,bone,false,false);
+ addBox(group,.02,.99,.24,.12,.19,.045,materials.wound);
+ limb(group,[-.27,1.38,.02],[-.43,1.14,.36],.105,cloth);
+ limb(group,[-.43,1.14,.36],[-.27,1.01,.67],.075,pale);
+ limb(group,[.27,1.36,.015],[.43,.96,.2],.11,cloth);
+ limb(group,[.43,.96,.2],[.52,.68,.4],.075,pale);
+ addBox(group,.52,.76,.405,.11,.22,.045,materials.wound);
+ for(let f=0;f<3;f++)limb(group,[-.27+(f-.9)*.055,.99,.68],[-.3+(f-.9)*.09,.86,.79],.025,pale);
+ limb(group,[-.13,.78,.02],[-.27,.41,.13],.12,cloth);
+ limb(group,[-.27,.41,.13],[-.22,.16,.3],.085,pale);
+ limb(group,[.13,.78,.015],[.22,.43,-.04],.12,cloth);
+ limb(group,[.22,.43,-.04],[.32,.17,.1],.085,pale);
+ addBox(group,-.22,.11,.37,.22,.13,.34,materials.dark);
+ addBox(group,.32,.11,.17,.22,.13,.34,materials.dark);
+ const rag=addBox(group,-.31,1.26,-.04,.12,.38,.16,materials.wound);rag.rotation.z=-.28;
+ const rag2=addBox(group,.29,1.23,-.05,.1,.31,.14,cloth);rag2.rotation.z=.35;
+ addBox(group,-.22,1.52,.17,.075,.1,.045,materials.wound);
+ addBox(group,.2,.9,.22,.08,.14,.045,materials.wound);
+ return group;
+}
 function addBuilding(x,z,w,d,h,material){
  const group=new THREE.Group();group.position.set(x,0,z);scene.add(group);
  addBox(group,0,h/2,0,w,h,d,material);
@@ -311,7 +334,7 @@ function spawnZombie(){
  const angle=Math.random()*Math.PI*2,dist=20+Math.random()*9;
  const x=THREE.MathUtils.clamp(player.position.x+Math.cos(angle)*dist,-worldLimit,worldLimit);
  const z=THREE.MathUtils.clamp(player.position.z+Math.sin(angle)*dist,-worldLimit,worldLimit);
- const group=makeHumanoid(true);group.position.set(x,0,z);scene.add(group);
+ const group=makeZombie();group.position.set(x,0,z);scene.add(group);
  const maxHealth=65+wave*8;
  zombies.push({group,hp:maxHealth,maxHealth,speed:1.35+Math.min(wave*.075,.8),attack:0,hit:0});
 }
@@ -336,7 +359,9 @@ function updateReload(dt){
 }
 function getAimDirection(){
  if(gamepadState&&gamepadState.aimActive){
-  aimDirection.set(gamepadState.aimX,0,-gamepadState.aimY).normalize();
+  const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));
+  const right=new THREE.Vector3(Math.cos(playerYaw),0,-Math.sin(playerYaw));
+  aimDirection.copy(right.multiplyScalar(gamepadState.aimX).add(forward.multiplyScalar(-gamepadState.aimY))).normalize();
   return aimDirection;
  }
  raycaster.setFromCamera(mouseNdc,camera);
@@ -401,14 +426,18 @@ function update(dt){
  if(gameState!=='playing')return;
  pollGamepad();
  const pad=gamepadState;
- let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+(pad?pad.x:0);
- let mz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+(pad?pad.y:0);
- const length=Math.hypot(mx,mz);
- if(length>1){mx/=length;mz/=length;}
- player.position.x=THREE.MathUtils.clamp(player.position.x+mx*6.2*dt,-worldLimit,worldLimit);
- player.position.z=THREE.MathUtils.clamp(player.position.z+mz*6.2*dt,-worldLimit,worldLimit);
+ const rightInput=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+(pad?pad.x:0);
+ const forwardInput=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-(pad?pad.y:0);
+ // Move relative to the camera/player facing: W/up always travels away from the camera.
+ const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));
+ const right=new THREE.Vector3(Math.cos(playerYaw),0,-Math.sin(playerYaw));
+ const move=right.multiplyScalar(rightInput).add(forward.multiplyScalar(forwardInput));
+ const length=move.length();
+ if(length>1)move.normalize();
+ player.position.x=THREE.MathUtils.clamp(player.position.x+move.x*6.2*dt,-worldLimit,worldLimit);
+ player.position.z=THREE.MathUtils.clamp(player.position.z+move.z*6.2*dt,-worldLimit,worldLimit);
  const direction=getAimDirection();
- if(length>.08&&!pad?.aimActive&&!mouse.seen)playerYaw=Math.atan2(mx,mz);
+ if(length>.08&&!pad?.aimActive&&!mouse.seen)playerYaw=Math.atan2(move.x,move.z);
  else if(pad?.aimActive||mouse.seen)playerYaw=Math.atan2(direction.x,direction.z);
  player.rotation.y=playerYaw;
  if(mouse.down||(pad&&pad.fire))fire();
