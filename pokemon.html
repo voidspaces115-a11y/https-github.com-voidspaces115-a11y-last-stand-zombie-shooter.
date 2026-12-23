@@ -180,7 +180,10 @@ const effectiveness={
  rock:{fire:2,ice:2,flying:2,bug:2,fighting:.5,ground:.5,steel:.5},
  ground:{fire:2,electric:2,poison:2,rock:2,steel:2,grass:.5,bug:.5,flying:0},
  dark:{psychic:2,ghost:2,fighting:.5,dark:.5,fairy:.5},
- steel:{ice:2,rock:2,fairy:2,fire:.5,water:.5,electric:.5,steel:.5}
+ steel:{ice:2,rock:2,fairy:2,fire:.5,water:.5,electric:.5,steel:.5},
+ ghost:{ghost:2,psychic:2,dark:.5,normal:0},
+ ice:{grass:2,ground:2,flying:2,dragon:2,fire:.5,water:.5,ice:.5,steel:.5},
+ fairy:{fighting:2,dragon:2,dark:2,fire:.5,poison:.5,steel:.5}
 };
 let player={x:8.5*TILE,y:13.5*TILE,dir:'down'};
 let keys={},last=0,toastUntil=0,toastMessage='',encounterCooldown=1,grassStep=0;
@@ -412,17 +415,28 @@ function loop(now){
 }
 function beginWild(){
  if(encounterCooldown>0||battle||!team.length)return;
- encounterCooldown=3.5;const names=['Pidgey','Rattata','Caterpie','Oddish','Pikachu','Geodude'];
- const weights=['Pidgey','Pidgey','Rattata','Rattata','Caterpie','Oddish','Pikachu','Geodude'];
- const name=weights[Math.floor(Math.random()*weights.length)];
- startBattle([makeMon(name,2+Math.floor(Math.random()*3))],false);
+ encounterCooldown=3.5;
+ const x=Math.floor(player.x/TILE),y=Math.floor(player.y/TILE);
+ let pool=['Mossnib','Emberbug','Pebblit'];
+ if(x>=28&&x<=41&&y<20)pool=['Aquarion','Glacub','Voltrex','Mossnib'];
+ if(x>=43&&y>=16)pool=['Flamora','Emberbug','Pebblit','Voltrex'];
+ if(x>=20&&x<=39&&y>=23)pool=['Wispurr','Glacub','Mossnib','Pebblit'];
+ if(x<18&&y>=25)pool=['Aquarion','Emberbug','Mossnib','Glacub'];
+ const name=pool[Math.floor(Math.random()*pool.length)];
+ startBattle([makeMon(name,3+Math.floor(Math.random()*4))],false);
 }
-function startBattle(enemies,isTrainer){
- battle={enemies,enemyIndex:0,isTrainer,busy:false};
+function startBattle(enemies,isTrainer,trainerId=null){
+ battle={enemies,enemyIndex:0,isTrainer,busy:false,trainerId};
  $('battleOverlay').classList.remove('hidden');
- $('battleKind').textContent=isTrainer?'TRAINER BATTLE':'WILD ENCOUNTER';
- renderBattle();$('battleMessage').textContent=isTrainer?'Youngster Kai challenges you!':'A wild '+enemies[0].name+' appeared!';
+ $('battleKind').textContent=trainerId&&trainerId.startsWith('gym')?'GYM CHALLENGE':trainerId&&trainerId.startsWith('elite')?'ELITE FOUR':trainerId==='champion'?'CHAMPION BATTLE':isTrainer?'TRAINER BATTLE':trainerId==='legendary'?'LEGENDARY ENCOUNTER':'WILD ENCOUNTER';
+ renderBattle();$('battleMessage').textContent=isTrainer?'A challenge has been issued!':'A wild '+enemies[0].name+' appeared!';
  sound(300,.14,'triangle');
+}
+function spriteClass(mon){return Number.isInteger(mon.sprite)?mon.sprite:0;}
+function setSprite(el,mon){
+ if(!el||!mon)return;
+ el.className='sprite art-'+spriteClass(mon);
+ el.setAttribute('aria-label',mon.name);
 }
 function foe(){return battle&&battle.enemies[battle.enemyIndex];}
 function hpColor(mon){const r=mon.hp/mon.maxHp;return r>.5?'':r>.22?'warn':'low';}
@@ -430,9 +444,9 @@ function renderBattle(){
  if(!battle)return;
  const f=foe(),p=activeMon();
  if(!f||!p)return;
- $('foeName').textContent=f.name+' Lv. '+f.level;$('foeEmoji').textContent=f.emoji;$('foeHpText').textContent='HP '+Math.max(0,f.hp)+' / '+f.maxHp;
+ $('foeName').textContent=f.name+' Lv. '+f.level;$('foeEmoji').textContent='';setSprite($('foeSprite'),f);$('foeHpText').textContent='HP '+Math.max(0,f.hp)+' / '+f.maxHp;
  $('foeHp').style.width=Math.max(0,f.hp/f.maxHp*100)+'%';$('foeHp').className='hpfill '+hpColor(f);
- $('youName').textContent=p.name+' Lv. '+p.level;$('youEmoji').textContent=p.emoji;$('youHpText').textContent='HP '+Math.max(0,p.hp)+' / '+p.maxHp;
+ $('youName').textContent=p.name+' Lv. '+p.level;$('youEmoji').textContent='';setSprite($('youSprite'),p);$('youHpText').textContent='HP '+Math.max(0,p.hp)+' / '+p.maxHp;
  $('youHp').style.width=Math.max(0,p.hp/p.maxHp*100)+'%';$('youHp').className='hpfill '+hpColor(p);
  $('battleBalls').textContent='POKÉ BALLS: '+balls;
  const actions=$('battleActions');actions.innerHTML='';
