@@ -6,11 +6,13 @@ A browser-based third-person 3D zombie survival prototype, built with Three.js.
 Open the GitHub Pages website for this repository. The game loads Three.js from jsDelivr, so an internet connection is required.
 
 ## Controls
-- **WASD** — move
+- **W** — move forward (away from the camera)
+- **S** — move backward (towards the camera)
+- **A / D** — move left / right
 - **Mouse** — aim
 - **Hold left mouse button** — manually fire the machine gun
 - **R** — reload
-- **PS5 / compatible controller** — left stick to move, right stick to aim, R2 to fire, Square to reload
+- **PS5 / compatible controller** — left stick moves relative to the camera, right stick aims, R2 fires, Square reloads
 - **Escape** — pause
 
 The gun does not fire automatically. Hold the fire button to shoot.
