@@ -396,6 +396,7 @@ function terrain(x,y){
  if(lake<1.12)return 'shore';
  // Sea, bays and the Sunken Shrine waters
  if((x<2&&y>24)||(x<5&&y>34)||(x>=15&&x<=19&&y>=28&&y<=31))return 'water';
+ if(inRect(x,y,15,32,19,35))return 'dock';
  // Ashencrag's lava vents and cracked volcanic ground
  if(inRect(x,y,39,19,42,22))return ((x+y)%3===0?'lava':'ash');
  if(inRect(x,y,37,16,43,24))return 'ash';
@@ -440,6 +441,9 @@ function drawMap(camX,camY){
    if((x+y)%11===0){ctx.fillStyle='#9dd8c0';ctx.fillRect(sx+20,sy+23,4,2);}
   }else if(t==='shore'){
    ctx.fillStyle='#d5c28a';ctx.fillRect(sx,sy,TILE,TILE);ctx.fillStyle='#b9a16e';ctx.fillRect(sx+5,sy+8,3,2);ctx.fillRect(sx+20,sy+23,4,2);
+  }else if(t==='dock'){
+   ctx.fillStyle='#7d5534';ctx.fillRect(sx,sy,TILE,TILE);
+   for(let p=0;p<4;p++){ctx.fillStyle=p%2?'#a87848':'#94663b';ctx.fillRect(sx+1,sy+p*8+1,30,6);ctx.fillStyle='#d2a06a';ctx.fillRect(sx+2,sy+p*8+1,25,1);ctx.fillStyle='#533a28';ctx.fillRect(sx+5,sy+p*8+3,2,2);ctx.fillRect(sx+25,sy+p*8+3,2,2);}
   }else if(t==='lava'){
    ctx.fillStyle='#8c342d';ctx.fillRect(sx,sy,TILE,TILE);ctx.fillStyle='#f17432';ctx.fillRect(sx+4,sy+7,14,8);ctx.fillStyle='#ffc45c';ctx.fillRect(sx+8,sy+9,6,3);ctx.fillStyle='#bf3f29';ctx.fillRect(sx+20,sy+22,9,5);
   }else if(t==='ash'){
@@ -1031,7 +1035,7 @@ function padBack(){
  if(context==='story'){storyAdvance();return;}
  if(context==='pause'){closePause();return;}
  if(context==='menu'){$('menuOverlay').classList.add('hidden');menuMode='';return;}
- if(context==='intro'){$('intro').classList.add('hidden');$('titleOverlay').classList.remove('hidden');refreshTitleSlot();$('newBtn').focus();return;}
+ if(context==='intro'){$('intro').classList.add('hidden');$('titleOverlay').classList.remove('hidden');refreshTitleSlot();if(!$('loadBtn').disabled)$('loadBtn').focus();else $('newBtn').focus();return;}
  if(context==='battle'){
   if(!battle?.isTrainer)runAway();else say('You cannot run from a Gym, League or Team Eclipse challenge.');return;
  }
