@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#11131b">
+<title>BLAST SORT — Bomb Sorting Panic</title>
+<style>
+:root{color-scheme:dark;--bg:#10121a;--panel:#1a1e2b;--muted:#9ba3b7;--red:#ff465d;--ink:#dce1ed;--lime:#c8f36a;--gold:#ffca66}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#30354b 0,#171a26 48%,#0d0f15 100%);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;justify-content:center;padding:22px 14px 36px}
+button{font:inherit}
+.shell{width:min(100%,1040px)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,#31394f,#171b28);border:1px solid #49516b;display:grid;place-items:center;font-size:27px;box-shadow:0 7px 22px #0006}
+h1{font-size:clamp(23px,4vw,34px);line-height:1;margin:0;font-weight:950;letter-spacing:1px}
+h1 span{color:var(--gold)}
+.tagline{font-size:11px;color:var(--muted);letter-spacing:2px;font-weight:800;margin-top:6px}
+.top-actions{display:flex;gap:8px;align-items:center}
+.small-btn{border:1px solid #394158;background:#202638;color:#dce1ed;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:800;cursor:pointer}
+.small-btn:hover{border-color:#69748f;background:#293148}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:13px}
+.stat{background:linear-gradient(145deg,#202638,#181d2a);border:1px solid #333c54;border-radius:13px;padding:10px 14px;min-width:0}
+.stat-label{font-size:10px;color:#929bb1;letter-spacing:1.6px;font-weight:900}
+.stat-value{font-size:23px;font-weight:950;margin-top:2px;white-space:nowrap}
+#lives{color:var(--red);letter-spacing:3px;font-size:21px}
+.game-card{background:linear-gradient(145deg,#1b2030,#141824);border:1px solid #3a435b;border-radius:20px;padding:13px;box-shadow:0 20px 60px #0008}
+.instruction-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:1px 3px 11px;flex-wrap:wrap}
+.instruction{font-size:13px;color:#c5ccda;font-weight:700}
+.status-pill{font-size:10px;letter-spacing:1px;font-weight:950;padding:7px 10px;border-radius:999px;background:#282f40;color:var(--lime);border:1px solid #424e65}
+.status-pill.glitch{color:var(--gold);border-color:#8b623b;background:#382b24;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{filter:brightness(1.7);box-shadow:0 0 15px #ffb64c55}}
+.playfield{height:clamp(310px,48vw,455px);min-height:310px;position:relative;overflow:hidden;border-radius:14px;border:1px solid #515a70;background:linear-gradient(180deg,#30394b 0%,#252d3e 48%,#1d2434 49%,#171e2b 100%)}
+.playfield:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff0d 50%,transparent 50.2%),repeating-linear-gradient(0deg,transparent 0 58px,#ffffff08 59px 60px);pointer-events:none}
+.ceiling{height:24px;position:absolute;inset:0 0 auto;background:#101522;border-bottom:1px solid #4a5266;box-shadow:0 3px 12px #0006}
+.ceiling:after{content:"";position:absolute;left:8%;right:8%;top:8px;height:4px;background:repeating-linear-gradient(90deg,#667087 0 32px,transparent 32px 58px);opacity:.5}
+.belt{position:absolute;left:0;right:0;top:48%;height:92px;transform:translateY(-50%);background:repeating-linear-gradient(90deg,#414a5d 0 38px,#343d50 38px 76px);border-top:5px solid #59647a;border-bottom:5px solid #111722;box-shadow:0 13px 22px #0005,inset 0 5px 8px #ffffff12}
+.belt:before,.belt:after{content:"";position:absolute;left:0;right:0;height:3px;background:#8b95a9;opacity:.35}
+.belt:before{top:12px}.belt:after{bottom:12px}
+.door{position:absolute;z-index:3;top:48%;transform:translateY(-50%);width:94px;height:160px;background:linear-gradient(90deg,#151a27,#31394c 50%,#151a27);border:5px solid #59647a;border-radius:12px;box-shadow:0 10px 22px #0008,inset 0 0 18px #0009;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px}
+.door.left{left:10px}.door.right{right:10px}
+.door-label{font-size:9px;letter-spacing:1.5px;font-weight:950;color:#aab3c5}
+.door-window{height:63px;width:55px;border-radius:8px;background:#0d111a;border:2px solid #69748c;display:grid;place-items:center;box-shadow:inset 0 0 18px #000}
+.door-light{width:23px;height:23px;border-radius:50%;background:#141820;border:3px solid #596174;box-shadow:0 0 12px currentColor}
+.left .door-light{color:#d5d9e3;background:#171b25}.right .door-light{color:var(--red);background:var(--red);box-shadow:0 0 18px #ff465d88}
+.door-output{font-size:10px;font-weight:950;letter-spacing:1px;color:#d8deea}
+.door.glitching .door-light{background:linear-gradient(135deg,var(--red) 0 50%,#222 50%);box-shadow:0 0 20px #ffca6688}
+.door.glitching .door-output{color:var(--gold)}
+.center-zone{position:absolute;z-index:1;left:50%;top:48%;transform:translate(-50%,-50%);width:27%;height:180px;border:1px dashed #ffd16a55;border-radius:18px;background:#ffca6608;pointer-events:none}
+.center-caption{position:absolute;top:calc(48% + 61px);left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:2px;font-weight:950;color:#d1a85d;white-space:nowrap}
+.bomb{position:absolute;z-index:5;width:65px;height:76px;border:0;background:transparent;padding:0;transform:translate(-50%,-50%);cursor:pointer;touch-action:manipulation;filter:drop-shadow(0 7px 5px #0009);transition:filter .12s}
+.bomb:hover{filter:drop-shadow(0 0 9px #fff9)}
+.bomb.selected-target{outline:2px dashed #fff;border-radius:14px}
+.bomb-core{position:absolute;left:7px;top:17px;width:51px;height:51px;border-radius:50%;border:4px solid #9299a8;background:radial-gradient(circle at 30% 26%,#6a7281,#252a36 65%,#0e1119);box-shadow:inset -6px -8px 12px #0009,inset 4px 4px 9px #ffffff2a}
+.bomb.red .bomb-core{border-color:#ff9ba5;background:radial-gradient(circle at 30% 26%,#ff8290,#d51e3a 65%,#650c20);box-shadow:inset -6px -8px 12px #510012,inset 4px 4px 9px #fff5}
+.bomb.black .bomb-core{border-color:#8e96a7;background:radial-gradient(circle at 30% 26%,#545d70,#171c28 65%,#05070d)}
+.bomb-fuse{position:absolute;left:31px;top:5px;width:16px;height:19px;border-top:4px solid #b9a17c;border-right:4px solid #b9a17c;border-radius:0 10px 0 0;transform:rotate(-15deg)}
+.bomb-spark{position:absolute;left:44px;top:0;width:9px;height:9px;border-radius:50%;background:#ffcf61;box-shadow:0 0 12px 4px #ffaf3d;animation:spark .28s infinite alternate}
+@keyframes spark{to{opacity:.35;transform:scale(.6)}}
+.fuse-meter{position:absolute;left:5px;right:5px;bottom:-4px;height:7px;border-radius:8px;background:#080b12;border:1px solid #aeb5c0;overflow:hidden}
+.fuse-fill{height:100%;width:100%;background:#d6e36c;transition:width .08s linear}
+.bomb.red .fuse-fill{background:var(--red)}
+.fuse-time{position:absolute;right:-5px;top:-9px;color:white;font-size:10px;font-weight:950;text-shadow:0 2px 3px black}
+.bomb.danger{animation:shake .12s infinite alternate}
+@keyframes shake{to{margin-left:3px;filter:drop-shadow(0 0 12px #ff394e)}}
+.held-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 3px 2px}
+.hand{display:flex;align-items:center;gap:10px;min-height:55px;flex:1}
+.hand-icon{width:46px;height:46px;border:1px dashed #566178;border-radius:12px;background:#111622;display:grid;place-items:center;font-size:23px}
+.hand-text{font-size:12px;color:#aeb7ca;line-height:1.4}
+.hand-text strong{display:block;color:#f0f2f7;font-size:13px}
+.bins{display:flex;gap:9px}
+.bin{min-width:138px;border:2px solid;border-radius:13px;padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:transform .12s,filter .12s;touch-action:manipulation}
+.bin:hover{transform:translateY(-2px);filter:brightness(1.18)}
+.bin:active{transform:scale(.97)}
+.bin.black-bin{background:linear-gradient(145deg,#262d3d,#111621);border-color:#69748a;color:#f2f4f9}
+.bin.red-bin{background:linear-gradient(145deg,#612233,#29131e);border-color:#ff6375;color:#fff}
+.bin-symbol{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#0b0e16;border:2px solid #aab3c5;font-size:14px}
+.red-bin .bin-symbol{background:#e52b47;border-color:#ffc1c8}
+.bin-name{font-weight:950;font-size:13px;letter-spacing:1px}
+.bin-sub{font-size:9px;opacity:.72;font-weight:800;letter-spacing:1px;margin-top:2px}
+.bottom-note{font-size:11px;color:#808ba3;text-align:center;margin:14px 0 0;line-height:1.5}
+.overlay{position:absolute;z-index:20;inset:0;background:#0a0d15df;backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
+.overlay.hidden{display:none}
+.dialog{width:min(100%,420px);text-align:center;background:linear-gradient(145deg,#252c40,#171c2a);border:1px solid #59647d;border-radius:20px;padding:28px 25px;box-shadow:0 22px 60px #000b}
+.dialog-icon{font-size:48px;margin-bottom:10px}
+.dialog h2{font-size:27px;margin:0 0 9px;font-weight:950;letter-spacing:.5px}
+.dialog p{font-size:13px;color:#b5bed0;line-height:1.6;margin:0 0 19px}
+.primary{border:0;border-radius:12px;padding:13px 23px;background:linear-gradient(135deg,#ffda79,#ff9d49);color:#28180e;font-size:14px;font-weight:950;letter-spacing:.8px;cursor:pointer;box-shadow:0 6px 20px #ff9f3c33}
+.primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.rule-line{display:flex;gap:9px;text-align:left;margin:11px 0;color:#d1d7e4;font-size:12px}
+.rule-dot{width:23px;height:23px;flex:none;border-radius:8px;background:#303a50;display:grid;place-items:center;font-weight:950;color:var(--gold)}
+.flash{position:absolute;z-index:9;inset:0;background:#ff243a;opacity:0;pointer-events:none}
+.flash.active{animation:flash .35s ease-out}
+@keyframes flash{0%{opacity:.5}100%{opacity:0}}
+@media(max-width:600px){body{padding:12px 8px 25px}.game-card{padding:8px}.stats{gap:6px}.stat{padding:8px}.stat-value{font-size:19px}#lives{font-size:17px}.door{width:67px;height:133px}.door.left{left:5px}.door.right{right:5px}.door-window{height:50px;width:44px}.bomb{transform:translate(-50%,-50%) scale(.88)}.bin{min-width:0;padding:9px 10px;gap:6px}.bin-name{font-size:11px}.bin-sub{font-size:8px}.hand{min-width:100%;}.held-panel{gap:7px}.bins{width:100%}.bin{flex:1;justify-content:center}.instruction{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="logo">💣</div><div><h1>BLAST <span>SORT</span></h1><div class="tagline">PICK FAST. SORT RIGHT. STAY ALIVE.</div></div></div>
+    <div class="top-actions"><button class="small-btn" id="soundBtn" type="button">SOUND: ON</button><button class="small-btn" id="pauseBtn" type="button">Ⅱ PAUSE</button></div>
+  </header>
+  <section class="stats">
+    <div class="stat"><div class="stat-label">SCORE</div><div class="stat-value" id="score">0</div></div>
+    <div class="stat"><div class="stat-label">LIVES</div><div class="stat-value" id="lives">♥ ♥</div></div>
+    <div class="stat"><div class="stat-label">LEVEL</div><div class="stat-value" id="level">1</div></div>
+    <div class="stat"><div class="stat-label">BEST</div><div class="stat-value" id="best">0</div></div>
+  </section>
+  <main class="game-card">
+    <div class="instruction-row"><div class="instruction" id="instruction">Tap a bomb to pick it up, then tap the matching box.</div><div class="status-pill" id="doorStatus">DOORS NORMAL</div></div>
+    <div class="playfield" id="playfield" aria-label="Bomb sorting game area">
+      <div class="ceiling"></div><div class="belt"></div><div class="center-zone"></div><div class="center-caption">SORTING ZONE — WATCH THE FUSES</div>
+      <div class="door left" id="leftDoor"><div class="door-label">LEFT DOOR</div><div class="door-window"><div class="door-light"></div></div><div class="door-output" id="leftOutput">BLACK</div></div>
+      <div class="door right" id="rightDoor"><div class="door-label">RIGHT DOOR</div><div class="door-window"><div class="door-light"></div></div><div class="door-output" id="rightOutput">RED</div></div>
+      <div class="flash" id="flash"></div>
+      <div class="overlay" id="startOverlay">
+        <div class="dialog"><div class="dialog-icon">💣</div><h2>BOMB DISPOSAL</h2><p>Bombs roll out of both doors. Grab each one and put it in the matching box before its fuse runs out.</p>
+          <div class="rule-line"><div class="rule-dot">1</div><div>Black bombs go in the <b>BLACK</b> box. Red bombs go in the <b>RED</b> box.</div></div>
+          <div class="rule-line"><div class="rule-dot">2</div><div>A bomb left in the middle for too long explodes.</div></div>
+          <div class="rule-line"><div class="rule-dot">3</div><div>You only get <b>2 lives</b>. The doors sometimes glitch and mix up their colours!</div></div>
+          <button class="primary" id="startBtn" type="button">START SORTING</button>
+        </div>
+      </div>
+      <div class="overlay hidden" id="pauseOverlay"><div class="dialog"><div class="dialog-icon">⏸️</div><h2>PAUSED</h2><p>Take a breather. The fuses are stopped while the game is paused.</p><button class="primary" id="resumeBtn" type="button">RESUME</button></div></div>
+      <div class="overlay hidden" id="overOverlay"><div class="dialog"><div class="dialog-icon">💥</div><h2>BOOM!</h2><p id="finalScore">You scored 0 points.</p><button class="primary" id="restartBtn" type="button">TRY AGAIN</button></div></div>
+    </div>
+    <div class="held-panel">
+      <div class="hand"><div class="hand-icon" id="handIcon">✋</div><div class="hand-text" id="handText"><strong>HANDS FREE</strong>Pick up a bomb to start sorting.</div></div>
+      <div class="bins">
+        <button class="bin black-bin" id="blackBin" type="button"><div class="bin-symbol">●</div><div><div class="bin-name">BLACK BOX</div><div class="bin-sub">BLACK BOMBS ONLY</div></div></button>
+        <button class="bin red-bin" id="redBin" type="button"><div class="bin-symbol">●</div><div><div class="bin-name">RED BOX</div><div class="bin-sub">RED BOMBS ONLY</div></div></button>
+      </div>
+    </div>
+  </main>
+  <p class="bottom-note">Tap or click a bomb to pick it up, then choose a box. Keyboard: click a bomb, then press <b>B</b> for black or <b>R</b> for red. Press <b>P</b> or <b>Esc</b> to pause.</p>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const field=$('playfield');
+const scoreEl=$('score'),livesEl=$('lives'),levelEl=$('level'),bestEl=$('best');
+const instruction=$('instruction'),doorStatus=$('doorStatus');
+const leftDoor=$('leftDoor'),rightDoor=$('rightDoor'),leftOutput=$('leftOutput'),rightOutput=$('rightOutput');
+const startOverlay=$('startOverlay'),pauseOverlay=$('pauseOverlay'),overOverlay=$('overOverlay');
+let score=0,lives=2,best=0,level=1,playing=false,paused=false,gameOver=false;
+let bombs=[],held=null,nextId=1,spawnClock=0,mixClock=0,mixRemaining=0,elapsed=0,lastTime=0,raf=0;
+let soundOn=true,audio=null,combo=0;
+try{best=Number(localStorage.getItem('blastSortBest')||0)||0;}catch(e){}
+bestEl.textContent=best;
+function beep(freq,duration,type){
+  if(!soundOn)return;
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    if(audio.state==='suspended')audio.resume();
+    const osc=audio.createOscillator(),gain=audio.createGain();
+    osc.type=type||'sine';osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.10,audio.currentTime+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+duration);
+    osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+duration+.02);
+  }catch(e){}
+}
+function updateStats(){
+  scoreEl.textContent=score;
+  livesEl.textContent=lives===2?'♥ ♥':lives===1?'♥':'—';
+  level=Math.floor(score/10)+1;levelEl.textContent=level;
+  bestEl.textContent=best;
+}
+function showMessage(msg){instruction.textContent=msg;}
+function flash(){const f=$('flash');f.classList.remove('active');void f.offsetWidth;f.classList.add('active');}
+function updateDoorVisual(){
+  const glitch=mixRemaining>0;
+  doorStatus.textContent=glitch?'⚠ COLOUR MIX-UP':'DOORS NORMAL';
+  doorStatus.classList.toggle('glitch',glitch);
+  leftDoor.classList.toggle('glitching',glitch);rightDoor.classList.toggle('glitching',glitch);
+  leftOutput.textContent=glitch?'???':'BLACK';
+  rightOutput.textContent=glitch?'???':'RED';
+}
+function createBomb(side){
+  if(bombs.length>=5)return;
+  const color=mixRemaining>0?(Math.random()<.5?'red':'black'):(side==='left'?'black':'red');
+  const el=document.createElement('button');
+  el.type='button';el.className='bomb '+color;
+  el.setAttribute('aria-label',color+' bomb. Tap to pick up.');
+  el.innerHTML='<span class="bomb-fuse"></span><span class="bomb-spark"></span><span class="bomb-core"></span><span class="fuse-meter"><span class="fuse-fill"></span></span><span class="fuse-time"></span>';
+  const y=34+Math.random()*31;
+  const b={id:nextId++,side,color,x:side==='left'?13:87,y,phase:Math.random()*6.28,center:false,remaining:5.25,el};
+  el.addEventListener('click',()=>pickBomb(b));
+  field.appendChild(el);bombs.push(b);renderBomb(b);
+}
+function renderBomb(b){
+  b.el.style.left=b.x+'%';b.el.style.top=b.y+'%';
+  const fill=b.el.querySelector('.fuse-fill'),time=b.el.querySelector('.fuse-time');
+  const ratio=Math.max(0,b.remaining/5.25);
+  fill.style.width=(ratio*100)+'%';time.textContent=b.center?Math.max(0,b.remaining).toFixed(1)+'s':'';
+  b.el.classList.toggle('danger',b.center&&b.remaining<1.6);
+}
+function removeBomb(b){
+  const i=bombs.indexOf(b);if(i>=0)bombs.splice(i,1);
+  if(b.el&&b.el.parentNode)b.el.parentNode.removeChild(b.el);
+}
+function pickBomb(b){
+  if(!playing||paused||gameOver)return;
+  if(held){showMessage('Sort the bomb in your hand first!');return;}
+  if(!bombs.includes(b))return;
+  removeBomb(b);held=b;
+  $('handIcon').textContent=b.color==='red'?'🔴':'⚫';
+  $('handText').innerHTML='<strong>'+(b.color==='red'?'RED':'BLACK')+' BOMB IN HAND</strong>Now put it in the matching box.';
+  showMessage('You picked up a '+b.color.toUpperCase()+' bomb. Choose its matching box!');
+  beep(520,.07,'triangle');
+}
+function sortBomb(color){
+  if(!playing||paused||gameOver)return;
+  if(!held){showMessage('Pick up a bomb first!');beep(170,.08,'sine');return;}
+  const b=held;held=null;
+  $('handIcon').textContent='✋';$('handText').innerHTML='<strong>HANDS FREE</strong>Pick up the next bomb.';
+  if(b.color===color){
+    score++;combo++;
+    if(score>best){best=score;try{localStorage.setItem('blastSortBest',String(best));}catch(e){}}
+    updateStats();showMessage(combo>=4?'Perfect sorting! '+combo+' in a row!':'Correct! Keep them coming.');
+    beep(color==='red'?760:640,.09,'triangle');
+  }else{
+    combo=0;showMessage('WRONG BOX! That bomb exploded. You lost a life.');loseLife();
+  }
+}
+function loseLife(){
+  lives=Math.max(0,lives-1);updateStats();flash();beep(90,.32,'sawtooth');
+  if(lives<=0)endGame();
+}
+function explode(b,message){
+  removeBomb(b);combo=0;showMessage(message||'A bomb exploded in the sorting zone!');loseLife();
+}
+function startGame(){
+  bombs.forEach(b=>b.el.remove());bombs=[];held=null;nextId=1;
+  score=0;lives=2;level=1;combo=0;elapsed=0;spawnClock=.65;mixClock=13;mixRemaining=0;
+  playing=true;paused=false;gameOver=false;lastTime=performance.now();
+  $('handIcon').textContent='✋';$('handText').innerHTML='<strong>HANDS FREE</strong>Pick up a bomb to start sorting.';
+  startOverlay.classList.add('hidden');pauseOverlay.classList.add('hidden');overOverlay.classList.add('hidden');
+  $('pauseBtn').textContent='Ⅱ PAUSE';updateStats();updateDoorVisual();
+  showMessage('Tap a bomb to pick it up, then tap the matching box.');
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function endGame(){
+  playing=false;gameOver=true;overOverlay.classList.remove('hidden');
+  $('finalScore').textContent='You scored '+score+' point'+(score===1?'':'s')+'. Best: '+best+'.';
+  $('pauseBtn').textContent='Ⅱ PAUSE';
+}
+function pauseGame(){
+  if(!playing||gameOver)return;
+  paused=!paused;
+  if(paused){pauseOverlay.classList.remove('hidden');$('pauseBtn').textContent='▶ RESUME';}
+  else{pauseOverlay.classList.add('hidden');$('pauseBtn').textContent='Ⅱ PAUSE';lastTime=performance.now();raf=requestAnimationFrame(loop);}
+}
+function loop(now){
+  if(!playing||paused||gameOver)return;
+  const dt=Math.min(.045,(now-lastTime)/1000||0);lastTime=now;elapsed+=dt;
+  mixClock-=dt;
+  if(mixRemaining>0){mixRemaining-=dt;if(mixRemaining<=0){mixRemaining=0;mixClock=15+Math.random()*4;showMessage('Door colours are back to normal.');}}
+  else if(mixClock<=0){mixRemaining=7;showMessage('COLOUR MIX-UP! Both doors can send either colour!');beep(260,.16,'square');}
+  updateDoorVisual();
+  const interval=Math.max(.92,2.1-(level-1)*.12);
+  spawnClock-=dt;
+  if(spawnClock<=0){if(bombs.length<5){createBomb(Math.random()<.5?'left':'right');}spawnClock=interval*(.78+Math.random()*.42);}
+  for(const b of [...bombs]){
+    if(!b.center){
+      b.x+=(b.side==='left'?1:-1)*(10.5+(level-1)*.55)*dt;
+      if((b.side==='left'&&b.x>=44)||(b.side==='right'&&b.x<=56)){
+        b.center=true;b.remaining=5.25;b.phase=Math.random()*6.28;
+      }
+    }else{
+      b.remaining-=dt;
+      b.x=50+Math.sin(elapsed*2.7+b.phase)*5.5;
+      if(b.remaining<=0){explode(b,'BOOM! You left a bomb in the middle for too long.');if(gameOver)break;continue;}
+    }
+    renderBomb(b);
+  }
+  raf=requestAnimationFrame(loop);
+}
+$('startBtn').addEventListener('click',startGame);
+$('restartBtn').addEventListener('click',startGame);
+$('resumeBtn').addEventListener('click',pauseGame);
+$('pauseBtn').addEventListener('click',()=>{if(paused)pauseGame();else pauseGame();});
+$('blackBin').addEventListener('click',()=>sortBomb('black'));
+$('redBin').addEventListener('click',()=>sortBomb('red'));
+$('soundBtn').addEventListener('click',()=>{soundOn=!soundOn;$('soundBtn').textContent='SOUND: '+(soundOn?'ON':'OFF');if(soundOn)beep(600,.08);});
+window.addEventListener('keydown',e=>{
+  if(e.key==='p'||e.key==='P'||e.key==='Escape'){if(playing)pauseGame();return;}
+  if(e.key==='b'||e.key==='B')sortBomb('black');
+  if(e.key==='r'||e.key==='R')sortBomb('red');
+  if(e.key===' '){e.preventDefault();if(!held&&bombs.length){const target=bombs.slice().sort((a,b)=>Math.abs(a.x-50)-Math.abs(b.x-50))[0];pickBomb(target);}}
+});
+updateStats();
+})();
+</script>
+</body>
+</html>
