@@ -256,7 +256,6 @@ function update(dt){
  }
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt;}particles=particles.filter(p=>p.life>0);
  if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').classList.remove('show');}
- if(keys.h&&now-lastCollision>250)horn();
  updateHud();updateEngineAudio();
 }
 function drawCar(x,y,angle,color,playerCar=false,scale=1){
@@ -353,6 +352,7 @@ $('backMenu').onclick=()=>{state='menu';$('pause').classList.add('hidden');$('me
 $('again').onclick=()=>startGame(mission.active?'delivery':'free');
 $('resultMenu').onclick=()=>{state='menu';$('result').classList.add('hidden');$('menu').classList.remove('hidden');};
 $('testPad').onclick=()=>{pollPad();msg(pad?'Controller found: '+padName+'. Left stick steers, R2 accelerates, L2 brakes, X handbrakes.':'No controller detected. Pair it in Mac System Settings → Bluetooth, press a button and test again.');};
+car=makeCar();initTraffic();updateHud();
 requestAnimationFrame(loop);
 })();
 </script>
