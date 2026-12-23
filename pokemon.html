@@ -269,7 +269,7 @@ const storyNPCs=[
  {id:'gym1',x:12*TILE,y:13.5*TILE,name:'Rowan',color:'#b4774c'},
  {id:'lake',x:34*TILE,y:13*TILE,name:'Lake Keeper Neri',color:'#5d9bb4'},
  {id:'gym2',x:37.5*TILE,y:8*TILE,name:'Marina',color:'#5e9fbd'},
- {id:'volcano',x:49*TILE,y:24*TILE,name:'Ranger Cato',color:'#c77b49'},
+ {id:'volcano',x:42.5*TILE,y:22*TILE,name:'Ranger Cato',color:'#c77b49'},
  {id:'gym3',x:52.5*TILE,y:21*TILE,name:'Cinder',color:'#c46a42'},
  {id:'ghost',x:30*TILE,y:32*TILE,name:'The Bell Keeper',color:'#8d79a4'},
  {id:'gym4',x:33.5*TILE,y:31*TILE,name:'Vesper',color:'#8c6ba5'},
@@ -302,7 +302,7 @@ function updateHud(){
  $('badgeCount').textContent=badges.length+' / 4';
 }
 function startGame(starter){
- team=[makeMon(starter,5)];activeIndex=0;balls=12;potions=4;trainerBeaten=false;badges=[];storyFlags={intro:false,lake:false,volcano:false,ghost:false,harbour:false,legendary:false,champion:false};storyStep=0;leagueStage=0;
+ team=[makeMon(starter,5)];activeIndex=0;balls=12;potions=4;trainerBeaten=false;badges=[];storyFlags={intro:false,lake:false,volcano:false,ghost:false,harbour:false,legendary:false,champion:false,shardCount:0};storyStep=0;leagueStage=0;
  player={x:8.5*TILE,y:13.5*TILE,dir:'down'};
  paused=false;$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
  $('intro').classList.add('hidden');updateHud();sound(660,.1);saveGame();
@@ -374,7 +374,8 @@ function lineNear(x,y,a,b,r=1.15){
  return Math.hypot(x-(a[0]+t*vx),y-(a[1]+t*vy))<=r;
 }
 const routeLines=[
- [[13,12],[29,12]],[[35,12],[39,13]],[[39,13],[46,18]],[[48,24],[41,27]],[[41,27],[34,30]],[[23,33],[16,33]],[[16,33],[27,35]],[[27,35],[44,35]]
+ [[13,12],[29,12]],[[35,12],[39,13]],[[39,13],[43,20]],[[48,24],[41,27]],[[41,27],[34,30]],
+ [[23,33],[16,33]],[[16,33],[20,33]],[[20,33],[20,28]],[[16,33],[27,35]],[[27,35],[44,35]]
 ];
 function terrain(x,y){
  if(x<0||y<0||x>=MAP_W||y>=MAP_H)return 'wall';
@@ -387,8 +388,8 @@ function terrain(x,y){
  // Sea, bays and the Sunken Shrine waters
  if((x<2&&y>24)||(x<5&&y>34)||(x>=15&&x<=19&&y>=28&&y<=31))return 'water';
  // Ashencrag's lava vents and cracked volcanic ground
- if(inRect(x,y,48,20,53,24))return ((x+y)%3===0?'lava':'ash');
- if(inRect(x,y,45,17,56,27))return 'ash';
+ if(inRect(x,y,39,19,42,22))return ((x+y)%3===0?'lava':'ash');
+ if(inRect(x,y,37,16,43,24))return 'ash';
  // Hollowveil's eerie moor
  if(inRect(x,y,21,24,37,38))return 'ghost';
  // Town streets
@@ -610,7 +611,7 @@ function handleTrainerVictory(id){
    'A group calling themselves Team Eclipse has been seen near the water. Travel east and speak to Lake Keeper Neri.'
   ],saveGame);
  }else if(id==='eclipseLake'){
-  storyFlags.lake=true;storyFlags.shard=true;storyStep=2;saveGame();
+  storyFlags.lake=true;storyFlags.shard=true;storyFlags.shardCount=1;storyStep=2;saveGame();
   showStory('MIRRORWAKE LAKE',[
    'The Eclipse scout drops a shard of dark crystal. It hums when held near the lake.',
    'A huge shadow moves beneath the water. For one moment, you see a strange wolf-like creature with glowing golden eyes.',
@@ -625,7 +626,7 @@ function handleTrainerVictory(id){
    'Follow the mountain road to Cinderfall. Something beneath the volcano is waking.'
   ],saveGame);
  }else if(id==='eclipseVolcano'){
-  storyFlags.volcano=true;storyFlags.shard=true;storyStep=4;saveGame();
+  storyFlags.volcano=true;storyFlags.shard=true;storyFlags.shardCount=2;storyStep=4;saveGame();
   showStory('ASHENCRAG VOLCANO',[
    'The Eclipse team has been using the volcano vents to send a signal into the earth.',
    'Ranger Cato: The mountain used to be quiet. The tremors began when those strangers uncovered an old seal.',
@@ -639,7 +640,7 @@ function handleTrainerVictory(id){
    'Some say the sound can calm even a restless spirit. Find the Bell Keeper.'
   ],saveGame);
  }else if(id==='eclipseGhost'){
-  storyFlags.ghost=true;storyFlags.shard=true;storyStep=6;saveGame();
+  storyFlags.ghost=true;storyFlags.shard=true;storyFlags.shardCount=3;storyStep=6;saveGame();
   showStory('HOLLOWVEIL · THE LAST BELL',[
    'The old bell rings once. The mist parts, revealing an ancient mural of Zarbit standing before four glowing seals.',
    'The Bell Keeper: The creature is not evil. It was bound here to protect the Lumen Isles from a crack between worlds.',
@@ -699,7 +700,7 @@ function beginWild(){
  if(x>=28&&x<=41&&y<20)pool=['Aquarion','Glacub','Voltrex','Mossnib'];
  if(x>=43&&y>=16)pool=['Flamora','Emberbug','Pebblit','Voltrex'];
  if(x>=20&&x<=39&&y>=23)pool=['Wispurr','Glacub','Mossnib','Pebblit'];
- if(x<18&&y>=25)pool=['Aquarion','Emberbug','Mossnib','Glacub'];
+ if(x<18&&y>=25)pool=['Aquarion','Emberbug','Mossnib','Glacub','Tidefin'];
  const name=pool[Math.floor(Math.random()*pool.length)];
  startBattle([makeMon(name,3+Math.floor(Math.random()*4))],false);
 }
@@ -851,7 +852,7 @@ function openBag(){
  };
  add('🧪 Potion × '+potions,'Restores 20 HP to your leading Fakemon.',()=>{usePotion(false);$('menuOverlay').classList.add('hidden');menuMode='';},potions<=0);
  add('🔴 Poké Ball × '+balls,'Use during wild encounters to catch new Fakemon.');
- if(storyFlags.shard)add('💠 Resonance Shard × 3','A fragment of the ancient seal. It glows near Zarbit.');
+ if(storyFlags.shard)add('💠 Resonance Shards × '+(storyFlags.shardCount||0),'Ancient fragments that fit the Sunken Shrine seal.');
  add('🏅 Gym Badges × '+badges.length,'Your earned badges: '+(badges.join(', ')||'None yet.'));
  add('📜 Field Journal',objectiveText(),()=>{$('menuOverlay').classList.add('hidden');menuMode='';openQuest();});
  $('menuOverlay').classList.remove('hidden');
@@ -905,7 +906,7 @@ function handleNpc(id){
     'Captain Mira: The lighthouse has been shining out to sea by itself. Last night, its beam revealed a stairway beneath the water.',
     'Four fragments fit into the pattern carved above the stairway. Your shards begin to glow.',
     'The Sunken Shrine lies beyond the old pier. Whatever is waiting there has been waiting a very long time.'
-   ],()=>{storyFlags.harbour=true;saveGame();say('The Sunken Shrine is open. Find it just beyond Tideglass Harbour.');});
+   ],()=>{storyFlags.harbour=true;storyFlags.shard=true;storyFlags.shardCount=4;saveGame();say('The Sunken Shrine is open. Find it just beyond Tideglass Harbour.');});
   }else say('Captain Mira: The old pier is open. Follow the shimmering lights to the shrine.');
   return;
  }
