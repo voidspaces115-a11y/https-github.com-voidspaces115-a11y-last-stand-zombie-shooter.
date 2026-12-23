@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#17251d">
 <title>POCKET QUEST — Pokémon Adventure</title>
 <style>
+/* sprite atlas: 10 hand-made Fakemon portraits */
+
 :root{color-scheme:dark;--bg:#111a17;--panel:#1b2922;--line:#465d4c;--text:#eef5e9;--muted:#a9bba8;--gold:#ffda78;--green:#9fdf85;--red:#ff7474}
 *{box-sizing:border-box}
 body{margin:0;padding:18px 12px 30px;background:radial-gradient(ellipse at 50% -10%,#395543 0,#1d3025 42%,#101812 100%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;display:flex;justify-content:center}
@@ -26,8 +28,8 @@ button{font:inherit;cursor:pointer}
 .hudvalue{font-size:17px;font-weight:950;margin-top:2px}
 .gameframe{position:relative;background:#1a2a20;padding:10px;border:1px solid #536b55;border-radius:19px;box-shadow:0 22px 65px #0008}
 canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pixelated;border-radius:11px;background:#7ab15f;outline:1px solid #7d9b70}
-.party-art{display:inline-block;width:36px;height:36px;vertical-align:middle;margin-right:8px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:180px 36px;image-rendering:pixelated}
-.party-art.art-0{background-position:0 0}.party-art.art-1{background-position:-36px 0}.party-art.art-2{background-position:-72px 0}.party-art.art-3{background-position:-108px 0}.party-art.art-4{background-position:-144px 0}
+.party-art{display:inline-block;width:36px;height:36px;vertical-align:middle;margin-right:8px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:360px 36px;image-rendering:pixelated}
+.party-art.art-0{background-position:0 0}.party-art.art-1{background-position:-36px 0}.party-art.art-2{background-position:-72px 0}.party-art.art-3{background-position:-108px 0}.party-art.art-4{background-position:-144px 0}.party-art.art-5{background-position:-180px 0}.party-art.art-6{background-position:-216px 0}.party-art.art-7{background-position:-252px 0}.party-art.art-8{background-position:-288px 0}.party-art.art-9{background-position:-324px 0}
 .pad-status{font-size:9px;font-weight:900;letter-spacing:1px;color:#c7d7c1;padding:7px 9px;border:1px solid #536a56;border-radius:9px;background:#17251c}
 .title-screen{width:min(100%,760px);max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden;border:2px solid #d5c083;border-radius:16px;background:#111b17;box-shadow:0 20px 70px #000b}
 .cover-scene{position:relative;min-height:180px;background-image:linear-gradient(180deg,#07121b24,#07121b02 38%,#07121b60),url('./assets/pocket-quest-cover.webp');background-size:cover;background-position:center 47%;image-rendering:pixelated}
@@ -58,18 +60,18 @@ canvas{display:block;width:100%;height:auto;aspect-ratio:5/3;image-rendering:pix
 .monster-card{background:#edf3e6e8}
 @media(max-width:620px){.title-screen{grid-template-rows:minmax(120px,1fr) auto}.title-panel{padding:9px}.cover-scene{min-height:150px}.save-slot{padding:8px}.title-footer{font-size:8px}.slot-info{font-size:11px}.slot-buttons{gap:6px}}
 .hud{grid-template-columns:repeat(4,1fr)}
-.starter-art{display:block;width:112px;height:112px;margin:0 auto 6px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:560px 112px;image-rendering:pixelated}
-.art-0{background-position:0 0}.art-1{background-position:-112px 0}.art-2{background-position:-224px 0}.art-3{background-position:-336px 0}.art-4{background-position:-448px 0}
+.starter-art{display:block;width:112px;height:112px;margin:0 auto 6px;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:1120px 112px;image-rendering:pixelated}
+.art-0{background-position:0 0}.art-1{background-position:-112px 0}.art-2{background-position:-224px 0}.art-3{background-position:-336px 0}.art-4{background-position:-448px 0}.art-5{background-position:-560px 0}.art-6{background-position:-672px 0}.art-7{background-position:-784px 0}.art-8{background-position:-896px 0}.art-9{background-position:-1008px 0}
 .starter{min-height:170px}.starter strong{font-size:15px}
 .controller-hint{margin:12px 0 0!important;font-size:10px!important}
-.sprite{width:128px;height:128px;margin:auto;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:640px 128px;image-rendering:pixelated}
-.sprite.art-0{background-position:0 0}.sprite.art-1{background-position:-128px 0}.sprite.art-2{background-position:-256px 0}.sprite.art-3{background-position:-384px 0}.sprite.art-4{background-position:-512px 0}
+.sprite{width:128px;height:128px;margin:auto;background-image:url('./assets/fakemon-atlas.webp');background-repeat:no-repeat;background-size:1280px 128px;image-rendering:pixelated}
+.sprite.art-0{background-position:0 0}.sprite.art-1{background-position:-128px 0}.sprite.art-2{background-position:-256px 0}.sprite.art-3{background-position:-384px 0}.sprite.art-4{background-position:-512px 0}.sprite.art-5{background-position:-640px 0}.sprite.art-6{background-position:-768px 0}.sprite.art-7{background-position:-896px 0}.sprite.art-8{background-position:-1024px 0}.sprite.art-9{background-position:-1152px 0}
 .story-dialog{border-color:#b09a58;background:linear-gradient(145deg,#2c4433,#1b2a21)}
 .story-kicker{font-size:10px;color:#ffda78;letter-spacing:2px;font-weight:1000;text-align:center;margin-bottom:8px}
 .story-dialog p{min-height:76px;font-size:14px;color:#e3eddd}
 .monster-emoji{height:130px;display:grid;place-items:center}
 .monster-emoji .sprite{max-width:100%;height:128px}
-@media(max-width:620px){.hud{grid-template-columns:repeat(4,1fr)}.starter-art{width:78px;height:78px;background-size:390px 78px}.art-1{background-position:-78px 0}.art-2{background-position:-156px 0}.art-3{background-position:-234px 0}.art-4{background-position:-312px 0}.starter{min-height:135px}.pad-status{font-size:8px}.monster-emoji{height:100px}.sprite{width:100px;height:100px;background-size:500px 100px}.sprite.art-1{background-position:-100px 0}.sprite.art-2{background-position:-200px 0}.sprite.art-3{background-position:-300px 0}.sprite.art-4{background-position:-400px 0}}
+@media(max-width:620px){.hud{grid-template-columns:repeat(4,1fr)}.starter-art{width:78px;height:78px;background-size:780px 78px}.art-0{background-position:0 0}.art-1{background-position:-78px 0}.art-2{background-position:-156px 0}.art-3{background-position:-234px 0}.art-4{background-position:-312px 0}.art-5{background-position:-390px 0}.art-6{background-position:-468px 0}.art-7{background-position:-546px 0}.art-8{background-position:-624px 0}.art-9{background-position:-702px 0}.starter{min-height:135px}.pad-status{font-size:8px}.monster-emoji{height:100px}.sprite{width:100px;height:100px;background-size:1000px 100px}.sprite.art-0{background-position:0 0}.sprite.art-1{background-position:-100px 0}.sprite.art-2{background-position:-200px 0}.sprite.art-3{background-position:-300px 0}.sprite.art-4{background-position:-400px 0}.sprite.art-5{background-position:-500px 0}.sprite.art-6{background-position:-600px 0}.sprite.art-7{background-position:-700px 0}.sprite.art-8{background-position:-800px 0}.sprite.art-9{background-position:-900px 0}}
 #toast{position:absolute;left:22px;right:22px;bottom:20px;z-index:4;min-height:43px;display:flex;align-items:center;justify-content:center;text-align:center;padding:9px 13px;border-radius:10px;background:#101b16eF;border:1px solid #72896f;color:#fff4d1;font-size:13px;font-weight:750;box-shadow:0 5px 16px #0006;pointer-events:none}
 .help{margin:12px 4px 0;color:#aabdac;font-size:11px;line-height:1.6;text-align:center}
 .help b{color:#eaf3e5}
@@ -216,10 +218,11 @@ const species={
  Zarbit:{emoji:'🌑',sprite:3,types:['dark','electric'],hp:42,attack:15,defense:14,moves:[['Rift Claw','dark',60],['Night Spark','electric',55],['Shadow Pounce','dark',45]]},
  Emberbug:{emoji:'🦋',sprite:4,types:['fire','bug'],hp:20,attack:10,defense:7,moves:[['Flame Wing','fire',45],['Bug Bite','bug',40],['Quick Dash','normal',40]]},
  Mossnib:{emoji:'🍃',sprite:0,types:['grass','bug'],hp:19,attack:7,defense:8,moves:[['Bramble Tap','grass',40],['Bug Bite','bug',35]]},
- Pebblit:{emoji:'🪨',sprite:3,types:['rock','ground'],hp:25,attack:9,defense:12,moves:[['Stone Toss','rock',45],['Tackle','normal',40]]},
- Wispurr:{emoji:'👻',sprite:3,types:['ghost','dark'],hp:21,attack:10,defense:8,moves:[['Haunt','ghost',45],['Night Claw','dark',45]]},
- Glacub:{emoji:'❄️',sprite:2,types:['ice','water'],hp:23,attack:9,defense:9,moves:[['Frost Wave','ice',45],['Water Jet','water',40]]},
- Voltrex:{emoji:'⚡',sprite:3,types:['electric'],hp:21,attack:12,defense:7,moves:[['Volt Arc','electric',50],['Static Bite','electric',40]]}
+ Pebblit:{emoji:'🪨',sprite:5,types:['rock','ground'],hp:25,attack:9,defense:12,moves:[['Stone Toss','rock',45],['Tackle','normal',40]]},
+ Wispurr:{emoji:'👻',sprite:6,types:['ghost','dark'],hp:21,attack:10,defense:8,moves:[['Haunt','ghost',45],['Night Claw','dark',45]]},
+ Glacub:{emoji:'❄️',sprite:7,types:['ice','water'],hp:23,attack:9,defense:9,moves:[['Frost Wave','ice',45],['Water Jet','water',40]]},
+ Voltrex:{emoji:'⚡',sprite:8,types:['electric'],hp:21,attack:12,defense:7,moves:[['Volt Arc','electric',50],['Static Bite','electric',40]]},
+ Tidefin:{emoji:'🌊',sprite:9,types:['water','fairy'],hp:24,attack:9,defense:10,moves:[['Moon Tide','water',50],['Pearl Flash','fairy',45]]}
 };
 const effectiveness={
  normal:{rock:.5,ghost:0,steel:.5},
