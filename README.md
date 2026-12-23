@@ -3,7 +3,11 @@
 A browser-based 2D side-scrolling zombie survival shooter. This is an original game inspired by classic arcade zombie side-scrollers.
 
 ## Play
-Open the GitHub Pages website for this repository. No game installation is needed.
+
+- **[LAST STAND — Zombie Survival](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./)** — side-scrolling zombie survival.
+- **[CITY DRIVE — Driving Game](https://voidspaces115-a11y.github.io/https-github.com-voidspaces115-a11y-last-stand-zombie-shooter./driving.html)** — open-city driving, traffic, drifting and delivery missions.
+
+Both games run in the browser. No game installation is needed.
 
 ## Controls
 - **A / D** or **Left / Right arrows** — move
