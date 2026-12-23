@@ -306,9 +306,59 @@ function startGame(starter){
   'Your journey starts here. Visit the Greenleaf Gym when you feel ready — and do not ignore the stories people tell along the way.'
  ],()=>{storyFlags.intro=true;saveGame();say('Your adventure begins. Find Rowan at the Greenleaf Gym!',3500);last=performance.now();requestAnimationFrame(loop);});
 }
-function saveGame(){try{localStorage.setItem('pocketQuestSave',JSON.stringify({team,balls,potions,trainerBeaten,player,badges,storyFlags,storyStep,leagueStage}));}catch(e){}}
+function saveGame(){
+ try{
+  localStorage.setItem('pocketQuestSave',JSON.stringify({team,balls,potions,trainerBeaten,player,badges,storyFlags,storyStep,leagueStage}));
+  refreshTitleSlot();
+ }catch(e){say('Could not save on this browser. Check that site storage is enabled.',3200);}
+}
+function refreshTitleSlot(){
+ let saved=null;try{saved=JSON.parse(localStorage.getItem('pocketQuestSave')||'null');}catch(e){}
+ const valid=saved&&Array.isArray(saved.team)&&saved.team.length>0;
+ $('loadBtn').disabled=!valid;
+ $('slotStatus').textContent=valid?'JOURNEY SAVED':'EMPTY FILE';
+ $('slotStatus').style.color=valid?'#9ecca0':'#c6a58c';
+ if(valid){
+  const leader=saved.team[0];
+  const badgeCount=Array.isArray(saved.badges)?saved.badges.length:0;
+  $('slotInfo').textContent='Trainer · '+(leader?.name||'New Trainer')+'   |   Badges · '+badgeCount+'/4   |   Team · '+saved.team.length+'/6';
+  $('loadBtn').textContent='CONTINUE JOURNEY';
+ }else{
+  $('slotInfo').textContent='No journey saved yet. Start a new adventure to create your save file.';
+  $('loadBtn').textContent='NO SAVE FILE';
+ }
+}
+function openPause(){
+ if(!team.length||battle||!$('storyOverlay').classList.contains('hidden'))return;
+ paused=true;keys={};$('pauseSummary').textContent='Current objective: '+objectiveText();
+ $('pauseOverlay').classList.remove('hidden');$('resumeBtn').focus();
+}
+function closePause(){
+ paused=false;$('pauseOverlay').classList.add('hidden');last=performance.now();
+}
+function returnToTitle(){
+ saveGame();paused=true;$('pauseOverlay').classList.add('hidden');
+ $('titleOverlay').classList.remove('hidden');refreshTitleSlot();
+}
 function loadGame(){
- try{const s=JSON.parse(localStorage.getItem('pocketQuestSave')||'null');if(s&&Array.isArray(s.team)&&s.team.length){team=s.team;balls=s.balls??12;potions=s.potions??4;trainerBeaten=!!s.trainerBeaten;player=s.player||player;badges=Array.isArray(s.badges)?s.badges:[];storyFlags=s.storyFlags||{};storyStep=s.storyStep||0;leagueStage=s.leagueStage||0;activeIndex=0;updateHud();$('intro').classList.add('hidden');say('Welcome back to the Lumen Isles. Your journey awaits.',2800);last=performance.now();requestAnimationFrame(loop);return true;}}catch(e){}return false;
+ try{
+  const s=JSON.parse(localStorage.getItem('pocketQuestSave')||'null');
+  if(s&&Array.isArray(s.team)&&s.team.length){
+   const starterMap={Bulbasaur:'Leafnix',Charmander:'Flamora',Squirtle:'Aquarion',Pidgey:'Emberbug',Rattata:'Mossnib',Caterpie:'Emberbug',Pikachu:'Voltrex',Oddish:'Mossnib',Geodude:'Pebblit'};
+   team=s.team.map(m=>{
+    const name=species[m.name]?m.name:(starterMap[m.name]||'Leafnix');
+    const fresh=makeMon(name,Math.max(1,m.level||5));
+    return {...fresh,...m,name,sprite:species[name].sprite,types:species[name].types.slice(),moves:(m.moves&&m.moves.length?m.moves:fresh.moves)};
+   });
+   balls=s.balls??12;potions=s.potions??4;trainerBeaten=!!s.trainerBeaten;
+   player=s.player||player;player.x=Math.max(2*TILE,Math.min((MAP_W-2)*TILE,player.x||8.5*TILE));player.y=Math.max(2*TILE,Math.min((MAP_H-2)*TILE,player.y||13.5*TILE));
+   badges=Array.isArray(s.badges)?s.badges:[];storyFlags=s.storyFlags||{};storyStep=s.storyStep||0;leagueStage=s.leagueStage||0;activeIndex=0;
+   paused=false;menuMode='';battle=null;keys={};updateHud();
+   $('intro').classList.add('hidden');$('titleOverlay').classList.add('hidden');$('pauseOverlay').classList.add('hidden');
+   say('Welcome back to the Lumen Isles. Your journey awaits.',2800);last=performance.now();requestAnimationFrame(loop);saveGame();return true;
+  }
+ }catch(e){}
+ return false;
 }
 function inRect(x,y,x1,y1,x2,y2){return x>=x1&&x<=x2&&y>=y1&&y<=y2;}
 function lineNear(x,y,a,b,r=1.15){
