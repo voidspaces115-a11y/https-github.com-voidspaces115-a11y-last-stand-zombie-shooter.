@@ -10,6 +10,7 @@
 #aim{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;z-index:4;display:none}#aim:before,#aim:after{content:"";position:absolute;background:#fff2b0;box-shadow:0 1px 5px #000}#aim:before{width:2px;height:18px;left:8px}#aim:after{height:2px;width:18px;top:8px}
 .overlay{position:fixed;inset:0;display:grid;place-items:center;z-index:10;padding:18px;background:linear-gradient(120deg,#050b10df,#050b10a8)}.panel{width:min(590px,100%);max-height:92vh;overflow:auto;padding:26px;border-radius:18px;border:1px solid #6c898b77;background:linear-gradient(145deg,#17272cf2,#091418f5);box-shadow:0 25px 100px #000b}.panel h1{font-size:clamp(36px,7vw,60px);line-height:1;margin:0 0 12px;letter-spacing:7px}.panel h1 em{font-style:normal;color:#ee6652}.panel p{color:#bdcbca;line-height:1.5}.controls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:15px 0}.control{background:#07111688;border:1px solid #80999a44;padding:8px 10px;border-radius:9px;font-size:11px;color:#d5e0dc}.control strong{display:block;color:#fff;font-size:12px;margin-bottom:3px}.btn{border:0;border-radius:10px;padding:11px 17px;background:#e55643;color:white;font-size:14px;font-weight:900;letter-spacing:1px;cursor:pointer;margin:3px}.btn:hover{background:#ff705a}.secondary{background:#29434a;font-size:12px;padding:9px 12px}#message{font-size:12px;color:#9fb6b5;min-height:18px;margin-top:8px}.hidden{display:none!important}
 #shopItems{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.shopItem{border:1px solid #7d969466;background:#0b171c;padding:11px;border-radius:10px;color:#f2f4ee;text-align:left;cursor:pointer;min-height:75px}.shopItem:hover{background:#20383d;border-color:#e0bb68}.shopItem b{display:block;font-size:13px}.shopItem span{display:block;color:#e5c779;font-size:12px;margin-top:5px}.shopItem small{display:block;color:#95aaa9;font-size:10px;margin-top:3px}.shopRow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#inside{position:fixed;z-index:10;top:78px;left:50%;transform:translateX(-50%);width:min(440px,92vw);pointer-events:none}#inside .panel{padding:12px 16px;background:#071116dd;backdrop-filter:blur(8px);pointer-events:auto}#inside .panel h1{font-size:24px;margin:0 0 5px}#inside .panel p{font-size:12px;margin:4px 0}
 #areaBanner{position:fixed;z-index:5;left:50%;top:22%;transform:translate(-50%,-10px);padding:10px 24px;background:#071116ce;border:1px solid #d5c18b88;border-radius:12px;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}#areaBanner.show{opacity:1;transform:translate(-50%,0)}#areaBanner small{display:block;color:#e8c97e;font-size:10px;letter-spacing:3px}#areaBanner b{font-size:25px;letter-spacing:4px}
 @media(max-width:620px){.top{padding:7px}.stats{gap:4px}.stat{padding:5px 7px;min-width:55px}.stat b{font-size:14px}#controller{top:72px;right:8px;font-size:9px;max-width:68vw}.panel{padding:18px}.controls,#shopItems{grid-template-columns:1fr}#hint{font-size:9px;white-space:normal;width:calc(100% - 18px);text-align:center;bottom:5px}}
 </style>
@@ -58,13 +59,13 @@
  <h1>YOU <em>FELL</em></h1><p id="result">The street has gone quiet.</p><button class="btn" id="again">TRY AGAIN</button>
 </div></div>
 <div class="overlay hidden" id="pause"><div class="panel"><h1>PAUSED</h1><p>The dead can wait.</p><button class="btn" id="resume">RESUME</button></div></div>
-<div class="overlay hidden" id="inside"><div class="panel"><h1>SEARCH THE <em>HOUSE</em></h1><p id="insideText">The cupboards might still have something useful.</p><div class="controls"><div class="control"><strong>A / D</strong>Move through the room</div><div class="control"><strong>E</strong>Search the cupboard / exit</div></div><button class="btn" id="leaveHouse">LEAVE HOUSE</button></div></div>
+<div class="insideHud hidden" id="inside"><div class="panel"><h1>SEARCH THE <em>HOUSE</em></h1><p id="insideText">The cupboards might still have something useful.</p><div class="controls"><div class="control"><strong>A / D</strong>Move through the room</div><div class="control"><strong>E</strong>Search the cupboard / exit</div></div><button class="btn" id="leaveHouse">LEAVE HOUSE</button></div></div>
 <script>
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
 let W=innerWidth,H=innerHeight,DPR=1,groundY=H*.82,state='menu',last=0,keys={};
 let mouse={x:innerWidth*.7,y:innerHeight*.55,down:false,seen:false};
-let player,zombies=[],bullets=[],pickups=[],particles=[],barricades=[],weatherDrops=[];
+let player,zombies=[],bullets=[],enemyShots=[],pickups=[],particles=[],barricades=[],weatherDrops=[];
 let wave=1,score=0,cash=0,spawnLeft=0,spawnTimer=0,bossPending=false,shopUnlocked={machine:true,shotgun:false,rifle:false};
 let mags={machine:60,shotgun:8,rifle:30},reserves={machine:240,shotgun:32,rifle:120},weapon='machine',reloadTimer=0,lastShot=0,damageTimer=0,cameraX=0;
 let damageUpgrade=0,reloadUpgrade=1,moveUpgrade=0,arena=0,arenaBannerTimer=0,interior=null,outsideX=0;
@@ -89,10 +90,10 @@ function sound(type){
   if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();}
   if(audio.state==='suspended')audio.resume();
   const now=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();
-  let f1=type==='shot'?125:type==='reload'?380:type==='hit'?90:type==='buy'?650:type==='boss'?55:170;
-  osc.type=type==='shot'?'sawtooth':type==='boss'?'triangle':'sine';
+  let f1=type==='shot'?125:type==='reload'?380:type==='hit'?90:type==='buy'?650:type==='boss'?55:type==='groan'?78:170;
+  osc.type=type==='shot'?'sawtooth':type==='boss'?'triangle':type==='groan'?'sawtooth':'sine';
   osc.frequency.setValueAtTime(f1,now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,f1*.48),now+.12);
-  gain.gain.setValueAtTime(type==='shot'?.035:.055,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='boss'?.65:.16));
+  gain.gain.setValueAtTime(type==='shot'?.035:type==='groan'?.025:.055,now);gain.gain.exponentialRampToValueAtTime(.001,now+(type==='boss'?.65:type==='groan'?.42:.16));
   osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+(type==='boss'?.66:.18));
  }catch(e){}
 }
@@ -112,7 +113,7 @@ function pollPad(){
  let move=dead(a[0]||0);if(!move)move=(down(15)?1:0)-(down(14)?1:0);
  const ax=dead(a[2]||0),ay=dead(a[3]||0),jump=down(0),square=down(2),triangle=down(3),fire=down(7)||down(5);
  if(square&&!padPrev.square)reload();if(triangle&&!padPrev.triangle)changeWeapon();
- if(jump&&!padPrev.jump&&player&&state==='playing'&&player.onGround){player.vy=-585;player.onGround=false;}
+ if(jump&&!padPrev.jump&&player&&state==='playing'&&player.onGround){player.vy=585;player.onGround=false;}
  padPrev={square,jump,triangle};
  padState={move,aimX:ax,aimY:ay,aiming:Math.hypot(ax,ay)>.22,fire,jump};
  setPadStatus('CONNECTED · '+padName+' · '+a.length+' axes / '+b.length+' buttons');
@@ -129,7 +130,7 @@ function chooseZombieType(){
 }
 function reset(){
  player={x:0,y:0,vy:0,vx:0,hp:100,onGround:true,crouch:false,facing:1,inv:0,phase:0};
- zombies=[];bullets=[];pickups=[];particles=[];barricades=[];wave=1;score=0;cash=0;spawnLeft=9;spawnTimer=.45;bossPending=false;
+ zombies=[];bullets=[];enemyShots=[];pickups=[];particles=[];barricades=[];wave=1;score=0;cash=0;spawnLeft=9;spawnTimer=.45;bossPending=false;
  shopUnlocked={machine:true,shotgun:false,rifle:false};mags={machine:60,shotgun:8,rifle:30};reserves={machine:240,shotgun:0,rifle:0};weapon='machine';reloadTimer=0;damageTimer=0;cameraX=0;
  damageUpgrade=0;reloadUpgrade=1;moveUpgrade=0;arena=0;interior=null;outsideX=0;arenaBannerTimer=0;
  for(let i=-25;i<90;i++)barricades.push({x:i*1150+620,hp:100,max:100,attack:0});
@@ -227,10 +228,15 @@ function leaveHouse(){
 }
 function repairBarricade(){
  if(state!=='playing')return;
- const b=nearestBarricade();if(!b||Math.abs(b.x-player.x)>115)return;
- if(b.hp>=b.max){msg('Barricade is already in good condition.');return;}
- if(cash<25){msg('You need $25 to repair the barricade.');return;}
- cash-=25;b.hp=Math.min(b.max,b.hp+45);hud();sound('buy');
+ const b=nearestBarricade();
+ if(b&&Math.abs(b.x-player.x)<115&&b.hp<b.max){
+  if(cash<25){msg('You need $25 to repair the barricade.');return;}
+  cash-=25;b.hp=Math.min(b.max,b.hp+45);hud();sound('buy');return;
+ }
+ if(cash<60){msg('No damaged barricade nearby. Building one costs $60.');return;}
+ cash-=60;
+ barricades.push({x:player.x+player.facing*125,hp:100,max:100,attack:0});
+ barricades.sort((a,b)=>a.x-b.x);hud();sound('buy');msg('Barricade built! Zombies will have to break through it.');
 }
 function update(dt){
  if(state!=='playing'&&state!=='inside')return;
@@ -249,8 +255,8 @@ function update(dt){
  player.x+=player.vx*dt;
  if(move!==0&&!mouse.seen&&!padState.aiming)player.facing=Math.sign(move);
  player.crouch=!!(keys.s||keys.arrowdown);
- if((keys.w||keys[' ']||keys.arrowup||padState.jump)&&player.onGround){player.vy=-590;player.onGround=false;}
- player.vy+=1530*dt;player.y+=player.vy*dt;
+ if((keys.w||keys[' ']||keys.arrowup||padState.jump)&&player.onGround){player.vy=590;player.onGround=false;}
+ player.vy-=1530*dt;player.y+=player.vy*dt;
  if(player.y<0){player.y=0;player.vy=0;player.onGround=true;}
  player.phase+=Math.abs(player.vx)*dt*.035;
  if(player.inv>0)player.inv-=dt;
@@ -269,6 +275,17 @@ function update(dt){
   }else if(dist>(z.type==='boss'?68:38)){z.x+=dir*z.speed*dt;}
   else if(damageTimer<=0&&player.inv<=0){player.hp-=z.type==='boss'?18: z.type==='brute'?14:9;player.inv=.8;damageTimer=.35;sound('hit');for(let i=0;i<6;i++)particles.push({x:player.x,y:groundY-38,vx:rand(-100,100),vy:rand(-120,0),life:.22,max:.22,color:'#e65c4c'});hud();}
   z.phase+=dt*(z.type==='runner'?11:z.type==='boss'?3.5:6);z.hit=Math.max(0,z.hit-dt);z.attack=(z.attack||0)-dt;
+  if(z.type==='boss'&&dist<560&&dist>95&&z.attack<=0){
+   const aim=Math.sign(player.x-z.x)||1;enemyShots.push({x:z.x+aim*40,y:groundY-95,vx:aim*310,vy:-35,life:2.4});
+   z.attack=2.6;sound('boss');
+  }
+ }
+ for(let i=enemyShots.length-1;i>=0;i--){
+  const shot=enemyShots[i];shot.x+=shot.vx*dt;shot.y+=shot.vy*dt;shot.vy+=260*dt;shot.life-=dt;
+  if(Math.abs(shot.x-player.x)<24&&Math.abs(shot.y-(groundY-player.y-42))<30&&player.inv<=0){
+   player.hp-=14;player.inv=.65;damageTimer=.3;enemyShots.splice(i,1);sound('hit');hud();continue;
+  }
+  if(shot.life<=0||Math.abs(shot.x-player.x)>W*1.6)enemyShots.splice(i,1);
  }
  for(let i=bullets.length-1;i>=0;i--){
   const b=bullets[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
@@ -293,6 +310,7 @@ function update(dt){
  particles=particles.filter(p=>p.life>0);
  for(const b of barricades)if(b.hp<0)b.hp=0;
  if(arenaBannerTimer>0){arenaBannerTimer-=dt;if(arenaBannerTimer<=0)$('areaBanner').classList.remove('show');}
+ if(zombies.length&&performance.now()-lastGroan>rand(5200,8800)){sound('groan');lastGroan=performance.now();}
  if(spawnLeft===0&&!bossPending&&zombies.length===0)beginWaveComplete();
  if(player.hp<=0){player.hp=0;state='over';$('result').textContent='You survived '+wave+' waves, scored '+score.toLocaleString()+' points and collected $'+cash+'.';$('gameover').classList.remove('hidden');sound('boss');}
  hud();
@@ -501,6 +519,7 @@ function draw(){
  ctx.clearRect(0,0,W,H);
  if(state==='inside'){drawInterior();return;}
  drawBackground();drawWorld();drawPickups();
+ for(const shot of enemyShots){ctx.save();ctx.translate(shot.x-cameraX,shot.y);ctx.fillStyle='#b8322c';ctx.shadowColor='#f05b3d';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();ctx.restore();}
  for(const b of bullets){const x=b.x-cameraX;ctx.fillStyle='#ffdc8a';ctx.shadowColor='#ffad4b';ctx.shadowBlur=9;ctx.beginPath();ctx.ellipse(x,b.y,8,2,Math.atan2(b.vy,b.vx),0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;}
  for(const z of zombies)drawZombie(z);drawPlayer();
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x-cameraX,p.y,4,4);}ctx.globalAlpha=1;
